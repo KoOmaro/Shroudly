@@ -58,6 +58,17 @@ sealed class EngineEvent {
         val line get() = "UDP: $max flows at once, the most the engine takes; a new one (a game, a call, an app's QUIC) was refused until others end"
     }
 
+    /* Whether the user's own server carries datagrams too (core/src/engine.c,
+     * "upstream_udp"): said once a run; why "silent" when it took them and
+     * never answered one. */
+    data class UpstreamUdp(val ok: Boolean, val why: String) : EngineEvent() {
+        val line get() = when {
+            ok -> "Your own server: calls and games (UDP) go through it too"
+            why == "silent" -> "Your own server: it took UDP but never answered; calls and games go straight, as before"
+            else -> "Your own server: it does not carry UDP; calls and games go straight, as before"
+        }
+    }
+
     data class Error(val message: String, val code: Int?) : EngineEvent()
     /* The user's own server would not carry a connection (--upstream-file;
      * said at most every half minute): why, as the engine words it. */
@@ -66,6 +77,11 @@ sealed class EngineEvent {
      * once while it keeps carrying it), or nothing listening there (not ok:
      * Tor is started for the next connection). */
     data class Fallback(val ok: Boolean, val host: String, val why: String) : EngineEvent()
+    /* The last way out did not reach a name twice (core/src/engine.c, fbmiss):
+     * it goes the usual way at once for `min` minutes instead of waiting on Tor. */
+    data class FallbackSkip(val host: String, val min: Int) : EngineEvent() {
+        val line get() = "$host: the last way out (Tor) did not reach it; it goes the usual way for ${if (min > 0) min else 10} minutes instead of waiting on Tor"
+    }
     /* The app turned down the handshake a technique produced (the server sent
      * another certificate, #68): the next connection uses `next`; `avoid`, the
      * kinds now left out for the name (Avoids). */
@@ -133,6 +149,8 @@ sealed class EngineEvent {
                 "udp_full" -> UdpFull(num("max").toInt())
                 "error" -> Error(str("msg") ?: "code ${num("code")}", (m["code"] as? Number)?.toInt())
                 "upstream" -> Upstream(num("ok") != 0L, str("why") ?: "")
+                "upstream_udp" -> UpstreamUdp(num("ok") != 0L, str("why") ?: "")
+                "fallback_skip" -> FallbackSkip(str("host") ?: "", num("min").toInt())
                 "fallback" -> Fallback(num("ok") != 0L, str("host") ?: "", str("why") ?: "")
                 "refused" -> Refused(str("host") ?: "", str("strategy") ?: "", str("next") ?: "", num("avoid").toInt())
                 "direct" -> Direct(str("host") ?: "", str("strategy") ?: "")

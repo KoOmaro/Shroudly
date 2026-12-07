@@ -1,7 +1,7 @@
 {
   "name": "shroudly",
-  "version": "2.6.95",
-  "whatsNewFor": "2.6.95",
+  "version": "2.6.96",
+  "whatsNewFor": "2.6.96",
   "description": "Shroudly - Unseen. Unstoppable. | Cross-platform DPI bypass (self-contained engine)",
   "main": "electron/main.js",
   "private": true,
@@ -57,6 +57,7 @@
       "locales/*.json",
       "!electron/tools/core/**",
       "!electron/tools/tor/**",
+    "!electron/tools/snowflake/**",
       "package.json",
       "!**/*.map",
       "!**/*.pdb",
@@ -195,7 +196,7 @@
       "files": [
         "electron/tools/core/linux-${arch}/**"
       ],
-      "artifactName": "${productName}-${version}-Linux-${arch}.${ext}"
+      "artifactName": "${productName}-${version}-Linux-Compat-${arch}.${ext}"
     },
     "deb": {
       "depends": [
@@ -292,6 +293,8 @@
   },
   "overrides": {
     "fast-uri": "3.1.9",
-    "js-yaml": "5.4.2"
+    "js-yaml": "5.4.2",
+    "tar": "8.1.3",
+    "minimatch@>=7.4.0 <11.0.8": "11.0.10"
   }
 }

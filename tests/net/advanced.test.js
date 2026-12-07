@@ -206,6 +206,33 @@ function windowsArgv(line) {
     t.ok(ae.escalate('1.1.1.1') === false && ae.stats() === null, 'no status file: nothing');
     fs.rmSync(d, { recursive: true, force: true });
   }
+  // The UDP gate's file (core/src/udpgate.h, supervise.h F.udpgate).
+  {
+    const { udpGateText } = require(path.join(ROOT, 'electron', 'advanced-mode.js'));
+    const g = { port: 41234, user: 'ab12', pass: 'cd34ef', exclude: ['198.51.100.6', '2001:db8::1', 'x.com', '1.2.3.4\nport=9'] };
+    t.ok(udpGateText(g) === 'port=41234\nuser=ab12\npass=cd34ef\nexclude=198.51.100.6,2001:db8::1\n',
+      'the gate\'s file: four lines, only addresses left out');
+    t.ok([null, { ...g, port: 0 }, { ...g, port: 70000 }, { ...g, port: '41234' }, { ...g, user: '' }, { ...g, user: 'a b' }, { ...g, pass: 'x\ny' }]
+      .every((x) => udpGateText(x) === null), 'no port, a bad port, an empty or spaced user, a line break: no file');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'shroudly-ugate-'));
+    const said = [];
+    const am = new AdvancedMode((l, m) => said.push(m));
+    const file = path.join(d, 'status.log.udpgate');
+    const read = () => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
+    am.setUdpGate(g);
+    t.ok(read() === null, 'Advanced mode off: kept, not written');
+    am.statusFile = path.join(d, 'status.log'); am.ctl = am.statusFile; am.active = true;
+    am._writeUdpGate();
+    t.ok(read() === udpGateText(g), 'at a start: written');
+    am.setUdpGate({ ...g, exclude: ['198.51.100.6', '203.0.113.9'] });
+    t.ok(read().includes('exclude=198.51.100.6,203.0.113.9') && !fs.existsSync(`${file}.tmp`), 'changed: written again, whole');
+    am.setUdpGate(null);
+    t.ok(read() === null, 'off: the file removed');
+    am.setUdpGate(g);
+    t.ok(read() === udpGateText(g) && said.filter((m) => /calls and games of programs that ignore the proxy/.test(m)).length === 1,
+      `on again: written, and said once (${said.join(' | ')})`);
+    fs.rmSync(d, { recursive: true, force: true });
+  }
   // Standby (pause / start from standby): an engine stand-in that answers the
   // standby file as supervise.c does.
   {
@@ -724,7 +751,7 @@ function windowsArgv(line) {
 
   // VML-4: the polkit action the deb, rpm and pacman packages install.
   {
-    const { ENGINE, render } = require(path.join(ROOT, 'scripts', 'gen-polkit.js'));
+    const { ENGINE, ENGINES, render } = require(path.join(ROOT, 'scripts', 'gen-polkit.js'));
     const file = path.join(ROOT, 'scripts', 'linux', 'me.codeshare.shroudly.policy');
     const policy = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const pkg = require(path.join(ROOT, 'package.json'));
@@ -733,6 +760,10 @@ function windowsArgv(line) {
     t.ok(ENGINE === `/opt/${pkg.build.productName}/resources/app.asar.unpacked/electron/tools/core/linux-x64/shroudly-core-adv`
       && policy.includes(`<annotate key="org.freedesktop.policykit.exec.path">${ENGINE}</annotate>`),
     `it names the engine where the packages install it (${ENGINE})`);
+    t.ok(Object.keys(ENGINES).join() === 'x64,arm64'
+      && Object.entries(ENGINES).every(([a, e]) => e === ENGINE.replace('linux-x64', `linux-${a}`) && policy.includes(`<annotate key="org.freedesktop.policykit.exec.path">${e}</annotate>`))
+      && (policy.match(/<action id="me\.codeshare\.shroudly\.advanced(-arm64)?">/g) || []).length === 2,
+    'and the arm64 package\'s engine with an action of its own');
     t.ok(langs.length === 31 && langs.filter((l) => l !== 'en').every((l) => policy.includes(`<message xml:lang="${l}">`)) && /<message>Shroudly needs administrator permission/.test(policy),
       'its message is in all 31 languages');
     const map = 'scripts/linux/me.codeshare.shroudly.policy=/usr/share/polkit-1/actions/me.codeshare.shroudly.policy';

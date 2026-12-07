@@ -16,6 +16,11 @@
 #   --update          only if a newer release is out (what the timer runs)
 # Debian, Ubuntu, Fedora, RHEL and openSUSE on x86_64 get the release's own
 # package (its dependencies come with it); arm64 gets the AppImage, unpacked.
+# The Linux build (Tauri) needs glibc 2.35 (Ubuntu 22.04, Debian 12, Fedora
+# 36, RHEL 10); older systems get the Linux-Compat build (Electron), and
+# those older than that (glibc before 2.25: CentOS/RHEL 7, Debian 9, Ubuntu
+# 16.04) the old Linux build, on a virtual display (Xvfb), since its headless
+# mode does not work.
 set -eu
 
 REPO=umutxyp/Shroudly
@@ -54,7 +59,8 @@ if [ "$MODE" = remove ]; then
   case "$how" in
     deb) apt-get remove -y shroudly >/dev/null 2>&1 || true ;;
     rpm) if command -v dnf >/dev/null 2>&1; then dnf remove -y shroudly >/dev/null 2>&1 || true
-         elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive remove shroudly >/dev/null 2>&1 || true; fi ;;
+         elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive remove shroudly >/dev/null 2>&1 || true
+         elif command -v yum >/dev/null 2>&1; then yum remove -y shroudly >/dev/null 2>&1 || true; fi ;;
   esac
   rm -rf "$UNPACKED"
   # Its user, once nothing runs as it any more: Chromium's helpers can
@@ -81,10 +87,24 @@ case "$(uname -m)" in
   aarch64|arm64) ARCH=arm64 ;;
   *) die "no Shroudly build for $(uname -m)" ;;
 esac
-if [ "$ARCH" = x64 ] && command -v apt-get >/dev/null 2>&1; then KIND=deb; SUFFIX=Linux-amd64.deb
-elif [ "$ARCH" = x64 ] && { command -v dnf >/dev/null 2>&1 || command -v zypper >/dev/null 2>&1; }; then KIND=rpm; SUFFIX=Linux-x86_64.rpm
-elif [ "$ARCH" = x64 ]; then KIND=appimage; SUFFIX=Linux-x86_64.AppImage
-else KIND=appimage; SUFFIX=Linux-arm64.AppImage
+# Which build this system runs: the Linux build (Tauri) from glibc 2.35;
+# the Linux-Compat build (Electron) from glibc 2.25; the old Linux build
+# below that. (SHROUDLY_HELPER_OLD=1: the old build's set-up on any system,
+# for the release checks.)
+OLD=no
+[ "${SHROUDLY_HELPER_OLD:-}" = 1 ] && OLD=yes
+L=Linux
+glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
+older() { [ -n "$glibc" ] && [ "$(printf '%s\n%s\n' "$glibc" "$1" | sort -V | head -n 1)" != "$1" ]; }
+if [ "$OLD" = no ] && [ "$ARCH" = x64 ] && older 2.25; then OLD=yes; fi
+if [ "$OLD" = yes ]; then L=OldLinux
+elif older 2.35; then L=Linux-Compat
+fi
+if [ "$ARCH" = x64 ] && command -v apt-get >/dev/null 2>&1; then KIND=deb; SUFFIX=$L-amd64.deb
+elif [ "$ARCH" = x64 ] && { command -v dnf >/dev/null 2>&1 || command -v zypper >/dev/null 2>&1; }; then KIND=rpm; SUFFIX=$L-x86_64.rpm
+elif [ "$ARCH" = x64 ] && [ "$OLD" = yes ] && command -v yum >/dev/null 2>&1; then KIND=rpm; SUFFIX=$L-x86_64.rpm
+elif [ "$ARCH" = x64 ]; then KIND=appimage; SUFFIX=$L-x86_64.AppImage
+else KIND=appimage; SUFFIX=$L-arm64.AppImage
 fi
 
 # The release: the newest, or the file given.
@@ -135,25 +155,44 @@ case "$KIND" in
     APP=/opt/Shroudly/shroudly ;;
   rpm)
     if command -v dnf >/dev/null 2>&1; then dnf install -y -q "$FILE" >/dev/null
-    else zypper --non-interactive --no-gpg-checks install "$FILE" >/dev/null; fi
+    elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive --no-gpg-checks install "$FILE" >/dev/null
+    else yum install -y -q "$FILE" >/dev/null; fi
     APP=/opt/Shroudly/shroudly ;;
   appimage)
     chmod +x "$FILE"
     (cd "$TMP" && "$FILE" --appimage-extract >/dev/null) || die "could not unpack the AppImage"
     rm -rf "$UNPACKED"
     mv "$TMP/squashfs-root" "$UNPACKED"
-    # Chromium's sandbox helper, as the packages install it.
-    chown root:root "$UNPACKED/chrome-sandbox" && chmod 4755 "$UNPACKED/chrome-sandbox"
+    # The Electron builds: Chromium's sandbox helper, as the packages
+    # install it, and the libraries Electron needs. The Tauri build: those
+    # its window shell links against (it opens no window here).
+    if [ -e "$UNPACKED/chrome-sandbox" ]; then
+      chown root:root "$UNPACKED/chrome-sandbox" && chmod 4755 "$UNPACKED/chrome-sandbox"
+      LIBS='libnss3 libgbm1 libdrm2 libxkbcommon0 libxtst6 libatspi2.0-0 libgtk-3-0t64|libgtk-3-0 libasound2t64|libasound2'
+    else
+      LIBS='libgtk-3-0t64|libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1|libappindicator3-1'
+    fi
     if command -v apt-get >/dev/null 2>&1; then
       export DEBIAN_FRONTEND=noninteractive
       apt-get update -qq
-      for p in libnss3 libgbm1 libdrm2 libxkbcommon0 libxtst6 libatspi2.0-0 "libgtk-3-0t64|libgtk-3-0" "libasound2t64|libasound2"; do
+      for p in $LIBS; do
         for alt in $(echo "$p" | tr '|' ' '); do apt-get install -y -qq "$alt" >/dev/null 2>&1 && break; done
       done
     fi
     APP=$UNPACKED/shroudly ;;
 esac
 [ -x "$APP" ] || die "Shroudly is not where it should be ($APP)"
+
+# The old Linux build's display: a virtual one, started with it.
+RUN="$APP --help-others --ozone-platform=headless"
+if [ "$OLD" = yes ]; then
+  if ! command -v xvfb-run >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb xauth >/dev/null
+    elif command -v yum >/dev/null 2>&1; then yum install -y -q xorg-x11-server-Xvfb xorg-x11-xauth which >/dev/null; fi
+  fi
+  XVFB_RUN=$(command -v xvfb-run) || die "the old Linux build needs Xvfb (xvfb-run), and it could not be installed"
+  RUN="$XVFB_RUN -a -s '-screen 0 640x480x24 -nolisten tcp' $APP --help-others"
+fi
 
 # Its own user, which can log in nowhere.
 if ! id "$NAME" >/dev/null 2>&1; then
@@ -178,7 +217,7 @@ User=$NAME
 Group=$NAME
 Environment=HOME=$HOME_DIR
 WorkingDirectory=$HOME_DIR
-ExecStart=$APP --help-others --ozone-platform=headless --data-dir=$HOME_DIR/data
+ExecStart=$RUN --data-dir=$HOME_DIR/data
 Restart=always
 RestartSec=30
 Nice=10
