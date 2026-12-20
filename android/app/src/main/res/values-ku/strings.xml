@@ -312,20 +312,11 @@
     <string name="stratSplitMid">Di nîvê SNI de parçe bike</string>
     <string name="stratSplitSni">Li SNI parçe bike</string>
     <string name="strategy">Stratejiya derbaskirinê</string>
-    <string name="supportAccountNumber">Hejmara hesabê</string>
-    <string name="supportBank">Veguhestina bankê</string>
-    <string name="supportBankFrom">Ji ku dişînî</string>
-    <string name="supportBankName">Bank</string>
     <string name="supportBanner">Shroudly belaş e û bi bexşînan dijî. Heke ji te re kêrhatî be, tu dikarî piştgiriya wê bikî.</string>
     <string name="supportBannerLater">Ne niha</string>
     <string name="supportBannerOpen">Piştgirî bike</string>
-    <string name="supportCopied">Hat kopîkirin</string>
     <string name="supportDesc">Shroudly belaş e, bê reklam û bê şopandin, û wisa jî dimîne. Bexşîn lêçûnên pêşkêşkaran, îmzekirina kodê û karê bi astengkirinên nû re li hev bimîne didin. Em bi eşkereyî parve dikin ka çi tê û li ku tê xerckirin.</string>
-    <string name="supportElsewhere">Her cihekî din (Swift)</string>
     <string name="supportPaypal">Bi PayPal bexş bike</string>
-    <string name="supportRecipient">Wergir</string>
-    <string name="supportSepa">Welatên SEPA</string>
-    <string name="supportSwiftDesc">Veguhestineke navneteweyî ji banka te; ev hesab ji zêdetirî 150 welatan veguhestinan qebûl dike.</string>
     <string name="supportTitle">Piştgiriyê bide Shroudly</string>
     <string name="tabApp">Bername</string>
     <string name="tabConnection">Girêdan</string>
@@ -358,7 +349,7 @@
     <string name="upload">Barkirin</string>
     <string name="uptime">Dema xebatê</string>
     <string name="versionLabel">Guherto {version}</string>
-    <string name="whatsNewAndroid">Dema ku telefon torê diguhere (ji Wi-Fi bo daneyên mobîl û berevajî), Tor ne piştî çend deqeyan, yekser dîsa girê dide.\nNavên malperekê yên ku tor bi navnîşana wan asteng dike, êdî ji serverekî din ê heman malperê yê ku li wir bersiv dide vedibin (wek Roblox Studio li ser TTNet).\nTor bi pirên te yên xwe: li cihê ku Snowflake û pirên asayî yên Tor hatine astengkirin, pirên xwe di Mîhengan de, li bin riya dawî bixe. Tor pêşî wan diceribîne.\nHeke rêveberê bateriyê yê telefonê bi xwe dîsa jî Shroudly bigire (vivo, Xiaomi, Huawei, Samsung, OPPO û yên din), Shroudly niha vê dibêje û nîşan dide ka mîhenga wî çêkerî li ku ye.\nPêşkêşkarê te yê xwe niha çend pêşkêşkaran digire: bi yek pêlêkirinê di navbera wan de biguherîne, an bêyî ku jê bibî bikaranîna yekî rawestîne.</string>
+    <string name="whatsNewAndroid">Di motora hevpar de sererastkirinên piçûk ên îstîqrarê.\nDema ku telefon torê diguhere (ji Wi-Fi bo daneyên mobîl û berevajî), Tor ne piştî çend deqeyan, yekser dîsa girê dide.\nNavên malperekê yên ku tor bi navnîşana wan asteng dike, êdî ji serverekî din ê heman malperê yê ku li wir bersiv dide vedibin (wek Roblox Studio li ser TTNet).\nTor bi pirên te yên xwe: li cihê ku Snowflake û pirên asayî yên Tor hatine astengkirin, pirên xwe di Mîhengan de, li bin riya dawî bixe. Tor pêşî wan diceribîne.\nHeke rêveberê bateriyê yê telefonê bi xwe dîsa jî Shroudly bigire (vivo, Xiaomi, Huawei, Samsung, OPPO û yên din), Shroudly niha vê dibêje û nîşan dide ka mîhenga wî çêkerî li ku ye.</string>
     <string name="whatsNewOk">Baş e</string>
     <string name="whatsNewTitle">Tiştên nû di {version} de</string>
 </resources>

@@ -312,20 +312,11 @@
     <string name="stratSplitMid">Разделение в середине SNI</string>
     <string name="stratSplitSni">Разделение по SNI</string>
     <string name="strategy">Стратегия обхода</string>
-    <string name="supportAccountNumber">Номер счёта</string>
-    <string name="supportBank">Банковский перевод</string>
-    <string name="supportBankFrom">Откуда вы отправляете</string>
-    <string name="supportBankName">Банк</string>
     <string name="supportBanner">Shroudly бесплатен и живёт на пожертвования. Если он вам помогает, вы можете его поддержать.</string>
     <string name="supportBannerLater">Не сейчас</string>
     <string name="supportBannerOpen">Поддержать</string>
-    <string name="supportCopied">Скопировано</string>
     <string name="supportDesc">Shroudly бесплатен, без рекламы и слежки, и таким останется. Пожертвования оплачивают серверы, подпись кода и работу над обходом новых блокировок. Мы открыто показываем, сколько поступило и на что потрачено.</string>
-    <string name="supportElsewhere">Любая другая страна (Swift)</string>
     <string name="supportPaypal">Пожертвовать через PayPal</string>
-    <string name="supportRecipient">Получатель</string>
-    <string name="supportSepa">Страны SEPA</string>
-    <string name="supportSwiftDesc">Международный перевод из вашего банка; этот счёт принимает их из более чем 150 стран.</string>
     <string name="supportTitle">Поддержать Shroudly</string>
     <string name="tabApp">Программа</string>
     <string name="tabConnection">Подключение</string>
@@ -358,7 +349,7 @@
     <string name="upload">Выгрузка</string>
     <string name="uptime">Время работы</string>
     <string name="versionLabel">Версия {version}</string>
-    <string name="whatsNewAndroid">Tor подключается заново сразу, когда телефон меняет сеть (с Wi-Fi на мобильные данные и обратно), а не через несколько минут.\nИмена сайта, которые сеть блокирует по адресу, теперь открываются через другой сервер того же сайта, который там отвечает (например, Roblox Studio у TTNet).\nTor со своими мостами: если Snowflake и обычные мосты Tor заблокированы, вставьте свои мосты в настройках, в разделе последнего выхода. Tor попробует их первыми.\nЕсли собственный менеджер батареи телефона всё равно закрывает Shroudly (vivo, Xiaomi, Huawei, Samsung, OPPO и другие), Shroudly теперь говорит об этом и показывает, где настройка этого производителя.\nСвой сервер теперь хранит несколько серверов: переключайтесь между ними одним нажатием или перестаньте использовать один, не удаляя его.</string>
+    <string name="whatsNewAndroid">Небольшие исправления надёжности в общем движке.\nTor подключается заново сразу, когда телефон меняет сеть (с Wi-Fi на мобильные данные и обратно), а не через несколько минут.\nИмена сайта, которые сеть блокирует по адресу, теперь открываются через другой сервер того же сайта, который там отвечает (например, Roblox Studio у TTNet).\nTor со своими мостами: если Snowflake и обычные мосты Tor заблокированы, вставьте свои мосты в настройках, в разделе последнего выхода. Tor попробует их первыми.\nЕсли собственный менеджер батареи телефона всё равно закрывает Shroudly (vivo, Xiaomi, Huawei, Samsung, OPPO и другие), Shroudly теперь говорит об этом и показывает, где настройка этого производителя.</string>
     <string name="whatsNewOk">Понятно</string>
     <string name="whatsNewTitle">Что нового в {version}</string>
 </resources>

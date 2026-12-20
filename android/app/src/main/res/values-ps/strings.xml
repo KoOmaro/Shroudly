@@ -312,20 +312,11 @@
     <string name="stratSplitMid">د SNI په منځ کې وېشل</string>
     <string name="stratSplitSni">په SNI کې وېشل</string>
     <string name="strategy">د تېرېدو تګلاره</string>
-    <string name="supportAccountNumber">د حساب شمېره</string>
-    <string name="supportBank">بانکي لېږد</string>
-    <string name="supportBankFrom">له کوم ځای څخه لېږئ</string>
-    <string name="supportBankName">بانک</string>
     <string name="supportBanner">Shroudly وړیا دی او په بسپنو چلېږي. که مو ګټه ورته رسېږي، ملاتړ یې کولی شئ.</string>
     <string name="supportBannerLater">اوس نه</string>
     <string name="supportBannerOpen">ملاتړ</string>
-    <string name="supportCopied">کاپي شو</string>
     <string name="supportDesc">Shroudly وړیا دی، نه اعلانونه لري او نه تعقیب، او همداسې به پاتې وي. بسپنې یې د سرورونو، د کوډ لاسلیک او د نویو بندیزونو سره د سمون د کار لګښت ورکوي. څه چې راځي او چېرته لګېږي، په ښکاره یې شریکوو.</string>
-    <string name="supportElsewhere">بل هر ځای (Swift)</string>
     <string name="supportPaypal">د PayPal له لارې بسپنه ورکړئ</string>
-    <string name="supportRecipient">ترلاسه کوونکی</string>
-    <string name="supportSepa">د SEPA هېوادونه</string>
-    <string name="supportSwiftDesc">ستاسو له بانک څخه نړیوال لېږد؛ دا حساب له ۱۵۰ څخه له ډېرو هېوادونو لېږدونه مني.</string>
     <string name="supportTitle">د Shroudly ملاتړ وکړئ</string>
     <string name="tabApp">پروګرام</string>
     <string name="tabConnection">اړیکه</string>
@@ -358,7 +349,7 @@
     <string name="upload">اپلوډ</string>
     <string name="uptime">د کار موده</string>
     <string name="versionLabel">نسخه {version}</string>
-    <string name="whatsNewAndroid">کله چې تلیفون شبکه بدله کړي (له Wi-Fi څخه مبایل ډېټا ته او بېرته)، Tor له څو دقیقو وروسته نه، سمدستي بیا نښلي.\nد یوې ویبپاڼې هغه نومونه چې شبکه یې د پتې له مخې بندوي، اوس د همغې ویبپاڼې له بل سرور څخه پرانیستل کېږي چې هلته ځواب ورکوي (د بېلګې په توګه په TTNet کې Roblox Studio).\nTor د خپلو پلونو سره: چېرې چې Snowflake او د Tor عادي پلونه بند وي، خپل پلونه په امستنو کې د وروستۍ لارې لاندې ولګوئ. Tor لومړی دوی ازمیي.\nکه د تلیفون خپل بیټرۍ مدیر بیا هم Shroudly وتړي (vivo، Xiaomi، Huawei، Samsung، OPPO او نور)، Shroudly اوس دا وايي او ښيي چې د هغه جوړوونکي امستنه چېرته ده.\nستاسو خپل سرور اوس څو سرورونه ساتي: د يوې کېکاږلو سره يې ترمنځ واوړئ، يا د يوه کارول پرته له دې چې ړنګ يې کړئ ودروئ.</string>
+    <string name="whatsNewAndroid">په ګډ انجن کې د ثبات کوچني سمونونه.\nکله چې تلیفون شبکه بدله کړي (له Wi-Fi څخه مبایل ډېټا ته او بېرته)، Tor له څو دقیقو وروسته نه، سمدستي بیا نښلي.\nد یوې ویبپاڼې هغه نومونه چې شبکه یې د پتې له مخې بندوي، اوس د همغې ویبپاڼې له بل سرور څخه پرانیستل کېږي چې هلته ځواب ورکوي (د بېلګې په توګه په TTNet کې Roblox Studio).\nTor د خپلو پلونو سره: چېرې چې Snowflake او د Tor عادي پلونه بند وي، خپل پلونه په امستنو کې د وروستۍ لارې لاندې ولګوئ. Tor لومړی دوی ازمیي.\nکه د تلیفون خپل بیټرۍ مدیر بیا هم Shroudly وتړي (vivo، Xiaomi، Huawei، Samsung، OPPO او نور)، Shroudly اوس دا وايي او ښيي چې د هغه جوړوونکي امستنه چېرته ده.</string>
     <string name="whatsNewOk">پوه شوم</string>
     <string name="whatsNewTitle">په {version} کې نوي څه</string>
 </resources>

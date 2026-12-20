@@ -312,20 +312,11 @@
     <string name="stratSplitMid">SNI oʻrtasidan boʻlish</string>
     <string name="stratSplitSni">SNI joyidan boʻlish</string>
     <string name="strategy">Chetlab oʻtish strategiyasi</string>
-    <string name="supportAccountNumber">Hisob raqami</string>
-    <string name="supportBank">Bank oʻtkazmasi</string>
-    <string name="supportBankFrom">Qayerdan yuborasiz</string>
-    <string name="supportBankName">Bank</string>
     <string name="supportBanner">Shroudly bepul va xayriyalar hisobiga ishlaydi. Foydasi tegsa, uni qoʻllab-quvvatlashingiz mumkin.</string>
     <string name="supportBannerLater">Hozir emas</string>
     <string name="supportBannerOpen">Qoʻllab-quvvatlash</string>
-    <string name="supportCopied">Nusxalandi</string>
     <string name="supportDesc">Shroudly bepul, reklamasiz va kuzatuvsiz, shunday qoladi ham. Xayriyalar serverlar, kod imzosi va yangi bloklashlarga ulgurish ishi xarajatlarini qoplaydi. Nima tushgani va nimaga sarflanganini ochiq baham koʻramiz.</string>
-    <string name="supportElsewhere">Boshqa istalgan joy (Swift)</string>
     <string name="supportPaypal">PayPal orqali xayriya qilish</string>
-    <string name="supportRecipient">Qabul qiluvchi</string>
-    <string name="supportSepa">SEPA mamlakatlari</string>
-    <string name="supportSwiftDesc">Bankingizdan xalqaro oʻtkazma; bu hisob 150 dan ortiq mamlakatdan oʻtkazmalarni qabul qiladi.</string>
     <string name="supportTitle">Shroudlyʼni qoʻllab-quvvatlash</string>
     <string name="tabApp">Dastur</string>
     <string name="tabConnection">Ulanish</string>
@@ -358,7 +349,7 @@
     <string name="upload">Yuklash</string>
     <string name="uptime">Ish vaqti</string>
     <string name="versionLabel">Versiya {version}</string>
-    <string name="whatsNewAndroid">Telefon tarmoqni almashtirganda (Wi-Fi’dan mobil internetga va aksincha) Tor bir necha daqiqadan keyin emas, darhol qayta ulanadi.\nTarmoq manzili boʻyicha bloklagan sayt nomlari endi oʻsha saytning u yerda javob beradigan boshqa serveridan ochiladi (masalan, TTNet’da Roblox Studio).\nO\'z ko\'priklaringiz bilan Tor: Snowflake va Tor\'ning odatiy ko\'priklari bloklangan bo\'lsa, ko\'priklaringizni Sozlamalardagi so\'nggi yo\'l bo\'limiga qo\'ying. Tor avval ularni sinaydi.\nTelefonning o\'z batareya boshqaruvchisi Shroudly\'ni baribir yopsa (vivo, Xiaomi, Huawei, Samsung, OPPO va boshqalar), Shroudly endi buni aytadi va o\'sha ishlab chiqaruvchining sozlamasi qayerdaligini ko\'rsatadi.\nO‘z serveringiz endi bir nechta serverni saqlaydi: ular orasida bir bosish bilan almashing yoki birini o‘chirmasdan ishlatishni to‘xtating.</string>
+    <string name="whatsNewAndroid">Umumiy dvigatelda kichik barqarorlik tuzatishlari.\nTelefon tarmoqni almashtirganda (Wi-Fi’dan mobil internetga va aksincha) Tor bir necha daqiqadan keyin emas, darhol qayta ulanadi.\nTarmoq manzili boʻyicha bloklagan sayt nomlari endi oʻsha saytning u yerda javob beradigan boshqa serveridan ochiladi (masalan, TTNet’da Roblox Studio).\nO\'z ko\'priklaringiz bilan Tor: Snowflake va Tor\'ning odatiy ko\'priklari bloklangan bo\'lsa, ko\'priklaringizni Sozlamalardagi so\'nggi yo\'l bo\'limiga qo\'ying. Tor avval ularni sinaydi.\nTelefonning o\'z batareya boshqaruvchisi Shroudly\'ni baribir yopsa (vivo, Xiaomi, Huawei, Samsung, OPPO va boshqalar), Shroudly endi buni aytadi va o\'sha ishlab chiqaruvchining sozlamasi qayerdaligini ko\'rsatadi.</string>
     <string name="whatsNewOk">Tushunarli</string>
     <string name="whatsNewTitle">{version} versiyasida yangiliklar</string>
 </resources>

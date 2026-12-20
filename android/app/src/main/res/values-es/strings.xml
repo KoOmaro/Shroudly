@@ -312,20 +312,11 @@
     <string name="stratSplitMid">Dividir en mitad del SNI</string>
     <string name="stratSplitSni">Dividir en el SNI</string>
     <string name="strategy">Estrategia de evasión</string>
-    <string name="supportAccountNumber">Número de cuenta</string>
-    <string name="supportBank">Transferencia bancaria</string>
-    <string name="supportBankFrom">Envías desde</string>
-    <string name="supportBankName">Banco</string>
     <string name="supportBanner">Shroudly es gratis y se mantiene con donaciones. Si te ayuda, puedes apoyarlo.</string>
     <string name="supportBannerLater">Ahora no</string>
     <string name="supportBannerOpen">Apoyar</string>
-    <string name="supportCopied">Copiado</string>
     <string name="supportDesc">Shroudly es gratis, sin anuncios ni rastreo, y seguirá así. Las donaciones pagan sus servidores, la firma de código y el trabajo de seguir el ritmo de los nuevos bloqueos. Compartimos lo que entra y en qué se gasta.</string>
-    <string name="supportElsewhere">Cualquier otro lugar (Swift)</string>
     <string name="supportPaypal">Donar con PayPal</string>
-    <string name="supportRecipient">Destinatario</string>
-    <string name="supportSepa">Países SEPA</string>
-    <string name="supportSwiftDesc">Una transferencia internacional desde tu banco; esta cuenta las recibe de más de 150 países.</string>
     <string name="supportTitle">Apoya a Shroudly</string>
     <string name="tabApp">Programa</string>
     <string name="tabConnection">Conexión</string>
@@ -358,7 +349,7 @@
     <string name="upload">Subida</string>
     <string name="uptime">Tiempo activo</string>
     <string name="versionLabel">Versión {version}</string>
-    <string name="whatsNewAndroid">Tor vuelve a conectarse enseguida cuando el teléfono cambia de red (de Wi-Fi a datos móviles y viceversa), en lugar de minutos después.\nLos nombres de un sitio que una red bloquea por su dirección ahora se abren en otro servidor del mismo sitio que responde allí (por ejemplo, Roblox Studio en TTNet).\nTor con tus propios puentes: donde Snowflake y los puentes habituales de Tor están bloqueados, pega tus puentes en Ajustes, en la última salida. Tor los prueba primero.\nSi el gestor de batería propio del teléfono cierra Shroudly igualmente (vivo, Xiaomi, Huawei, Samsung, OPPO y otros), Shroudly ahora lo dice y muestra dónde está el ajuste de ese fabricante.\nTu propio servidor guarda varios servidores: cambia entre ellos con un toque o deja de usar uno sin perderlo.</string>
+    <string name="whatsNewAndroid">Pequeñas correcciones de estabilidad en el motor compartido.\nTor vuelve a conectarse enseguida cuando el teléfono cambia de red (de Wi-Fi a datos móviles y viceversa), en lugar de minutos después.\nLos nombres de un sitio que una red bloquea por su dirección ahora se abren en otro servidor del mismo sitio que responde allí (por ejemplo, Roblox Studio en TTNet).\nTor con tus propios puentes: donde Snowflake y los puentes habituales de Tor están bloqueados, pega tus puentes en Ajustes, en la última salida. Tor los prueba primero.\nSi el gestor de batería propio del teléfono cierra Shroudly igualmente (vivo, Xiaomi, Huawei, Samsung, OPPO y otros), Shroudly ahora lo dice y muestra dónde está el ajuste de ese fabricante.</string>
     <string name="whatsNewOk">Entendido</string>
     <string name="whatsNewTitle">Novedades de la {version}</string>
 </resources>

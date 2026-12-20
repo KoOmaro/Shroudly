@@ -312,20 +312,11 @@
     <string name="stratSplitMid">በSNI መሃል ላይ መክፈል</string>
     <string name="stratSplitSni">በSNI ላይ መክፈል</string>
     <string name="strategy">የማለፊያ ስልት</string>
-    <string name="supportAccountNumber">የሂሳብ ቁጥር</string>
-    <string name="supportBank">የባንክ ዝውውር</string>
-    <string name="supportBankFrom">የሚልኩበት ቦታ</string>
-    <string name="supportBankName">ባንክ</string>
     <string name="supportBanner">Shroudly ነጻ ነው፤ በልገሳ ይኖራል። ከጠቀመዎት ሊደግፉት ይችላሉ።</string>
     <string name="supportBannerLater">አሁን አይደለም</string>
     <string name="supportBannerOpen">መደገፍ</string>
-    <string name="supportCopied">ተቀድቷል</string>
     <string name="supportDesc">Shroudly ነጻ ነው፤ ማስታወቂያም ክትትልም የለውም፤ ወደፊትም እንዲሁ ይሆናል። ልገሳዎች የአገልጋዮቹን፣ የኮድ ፊርማውን እና አዳዲስ እገዳዎችን የመከታተል ሥራ ወጪ ይሸፍናሉ። የሚገባውን እና የሚወጣበትን በግልጽ እናሳውቃለን።</string>
-    <string name="supportElsewhere">ሌላ ማንኛውም ቦታ (Swift)</string>
     <string name="supportPaypal">በPayPal መለገስ</string>
-    <string name="supportRecipient">ተቀባይ</string>
-    <string name="supportSepa">የSEPA አገሮች</string>
-    <string name="supportSwiftDesc">ከባንክዎ የሚደረግ ዓለም አቀፍ ዝውውር፤ ይህ ሂሳብ ከ150 በላይ አገሮች ዝውውሮችን ይቀበላል።</string>
     <string name="supportTitle">Shroudlyን መደገፍ</string>
     <string name="tabApp">ፕሮግራም</string>
     <string name="tabConnection">ግንኙነት</string>
@@ -358,7 +349,7 @@
     <string name="upload">መስቀል</string>
     <string name="uptime">የሰራበት ጊዜ</string>
     <string name="versionLabel">ስሪት {version}</string>
-    <string name="whatsNewAndroid">Tor ስልኩ አውታረ መረብ ሲቀይር (ከWi-Fi ወደ የሞባይል ዳታ እና መልሶ) ከደቂቃዎች በኋላ ሳይሆን ወዲያውኑ እንደገና ይገናኛል።\nአውታረ መረቡ በአድራሻቸው የሚያግዳቸው የድረ ገጽ ስሞች አሁን እዚያ በሚመልስ የዚያው ድረ ገጽ ሌላ አገልጋይ ይከፈታሉ (ለምሳሌ በTTNet ላይ Roblox Studio)።\nTor በራስዎ ድልድዮች፦ Snowflake እና የTor የተለመዱ ድልድዮች በተዘጉበት ቦታ ድልድዮችዎን በቅንብሮች ውስጥ ከመጨረሻው መውጫ ስር ይለጥፉ። Tor መጀመሪያ እነሱን ይሞክራል።\nየስልኩ የራሱ የባትሪ አስተዳዳሪ Shroudlyን ቢዘጋውም (vivo፣ Xiaomi፣ Huawei፣ Samsung፣ OPPO እና ሌሎች) Shroudly አሁን ይህን ይነግራል፣ የዚያ አምራች ቅንብር የት እንዳለም ያሳያል።\nየራስዎ አገልጋይ አሁን በርካታ አገልጋዮችን ያስቀምጣል፤ በአንድ መንካት በመካከላቸው ይቀያይሩ፣ ወይም አንዱን ሳይሰርዙ መጠቀም ያቁሙ።</string>
+    <string name="whatsNewAndroid">በጋራ ሞተሩ ላይ ትናንሽ የመረጋጋት ማስተካከያዎች።\nTor ስልኩ አውታረ መረብ ሲቀይር (ከWi-Fi ወደ የሞባይል ዳታ እና መልሶ) ከደቂቃዎች በኋላ ሳይሆን ወዲያውኑ እንደገና ይገናኛል።\nአውታረ መረቡ በአድራሻቸው የሚያግዳቸው የድረ ገጽ ስሞች አሁን እዚያ በሚመልስ የዚያው ድረ ገጽ ሌላ አገልጋይ ይከፈታሉ (ለምሳሌ በTTNet ላይ Roblox Studio)።\nTor በራስዎ ድልድዮች፦ Snowflake እና የTor የተለመዱ ድልድዮች በተዘጉበት ቦታ ድልድዮችዎን በቅንብሮች ውስጥ ከመጨረሻው መውጫ ስር ይለጥፉ። Tor መጀመሪያ እነሱን ይሞክራል።\nየስልኩ የራሱ የባትሪ አስተዳዳሪ Shroudlyን ቢዘጋውም (vivo፣ Xiaomi፣ Huawei፣ Samsung፣ OPPO እና ሌሎች) Shroudly አሁን ይህን ይነግራል፣ የዚያ አምራች ቅንብር የት እንዳለም ያሳያል።</string>
     <string name="whatsNewOk">ገባኝ</string>
     <string name="whatsNewTitle">በ{version} ውስጥ አዲስ ነገሮች</string>
 </resources>

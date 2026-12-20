@@ -312,20 +312,11 @@
     <string name="stratSplitMid">تقسیم در میانهٔ SNI</string>
     <string name="stratSplitSni">تقسیم در SNI</string>
     <string name="strategy">راهبرد دور زدن</string>
-    <string name="supportAccountNumber">شمارهٔ حساب</string>
-    <string name="supportBank">حوالهٔ بانکی</string>
-    <string name="supportBankFrom">ارسال از</string>
-    <string name="supportBankName">بانک</string>
     <string name="supportBanner">Shroudly رایگان است و با کمک‌های مالی سرپا می‌ماند. اگر به کارتان می‌آید، می‌توانید از آن حمایت کنید.</string>
     <string name="supportBannerLater">الان نه</string>
     <string name="supportBannerOpen">حمایت</string>
-    <string name="supportCopied">کپی شد</string>
     <string name="supportDesc">Shroudly رایگان است، بدون تبلیغ و ردیابی، و همین‌طور می‌ماند. کمک‌های مالی هزینهٔ سرورها، امضای کد و کارِ همگام ماندن با مسدودسازی‌های تازه را می‌پردازند. آنچه می‌رسد و جایی که خرج می‌شود را علنی می‌کنیم.</string>
-    <string name="supportElsewhere">هر جای دیگر (Swift)</string>
     <string name="supportPaypal">کمک مالی با PayPal</string>
-    <string name="supportRecipient">گیرنده</string>
-    <string name="supportSepa">کشورهای SEPA</string>
-    <string name="supportSwiftDesc">یک حوالهٔ بین‌المللی از بانک شما؛ این حساب از بیش از ۱۵۰ کشور حواله می‌پذیرد.</string>
     <string name="supportTitle">حمایت از Shroudly</string>
     <string name="tabApp">برنامه</string>
     <string name="tabConnection">اتصال</string>
@@ -358,7 +349,7 @@
     <string name="upload">آپلود</string>
     <string name="uptime">مدت فعالیت</string>
     <string name="versionLabel">نسخهٔ {version}</string>
-    <string name="whatsNewAndroid">Tor وقتی گوشی شبکه را عوض می‌کند (از Wi-Fi به دادهٔ همراه و برعکس) فوراً دوباره وصل می‌شود، نه چند دقیقه بعد.\nنام‌های یک سایت که شبکه آن‌ها را از روی نشانی‌شان مسدود می‌کند، اکنون از سرور دیگری از همان سایت که آنجا پاسخ می‌دهد باز می‌شوند (برای نمونه Roblox Studio در TTNet).\nTor با پل‌های خودتان: جایی که Snowflake و پل‌های معمول Tor مسدودند، پل‌هایتان را در تنظیمات، بخش آخرین راه بچسبانید. Tor اول آن‌ها را امتحان می‌کند.\nاگر مدیر باتری خود گوشی باز هم Shroudly را ببندد (vivo، Xiaomi، Huawei، Samsung، OPPO و دیگران)، Shroudly حالا این را می‌گوید و نشان می‌دهد تنظیم آن سازنده کجاست.\nسرور شخصی شما اکنون چند سرور را نگه می‌دارد: با یک لمس بین آن‌ها جابه‌جا شوید یا استفاده از یکی را بدون حذفش متوقف کنید.</string>
+    <string name="whatsNewAndroid">اصلاحات کوچک پایداری در موتور مشترک.\nTor وقتی گوشی شبکه را عوض می‌کند (از Wi-Fi به دادهٔ همراه و برعکس) فوراً دوباره وصل می‌شود، نه چند دقیقه بعد.\nنام‌های یک سایت که شبکه آن‌ها را از روی نشانی‌شان مسدود می‌کند، اکنون از سرور دیگری از همان سایت که آنجا پاسخ می‌دهد باز می‌شوند (برای نمونه Roblox Studio در TTNet).\nTor با پل‌های خودتان: جایی که Snowflake و پل‌های معمول Tor مسدودند، پل‌هایتان را در تنظیمات، بخش آخرین راه بچسبانید. Tor اول آن‌ها را امتحان می‌کند.\nاگر مدیر باتری خود گوشی باز هم Shroudly را ببندد (vivo، Xiaomi، Huawei، Samsung، OPPO و دیگران)، Shroudly حالا این را می‌گوید و نشان می‌دهد تنظیم آن سازنده کجاست.</string>
     <string name="whatsNewOk">متوجه شدم</string>
     <string name="whatsNewTitle">تازه‌های نسخهٔ {version}</string>
 </resources>

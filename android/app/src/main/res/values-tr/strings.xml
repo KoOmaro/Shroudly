@@ -312,20 +312,11 @@
     <string name="stratSplitMid">SNI ortasından böl</string>
     <string name="stratSplitSni">SNI noktasından böl</string>
     <string name="strategy">Atlatma stratejisi</string>
-    <string name="supportAccountNumber">Hesap numarası</string>
-    <string name="supportBank">Banka havalesi</string>
-    <string name="supportBankFrom">Gönderdiğin ülke</string>
-    <string name="supportBankName">Banka</string>
     <string name="supportBanner">Shroudly ücretsizdir ve bağışlarla ayakta kalıyor. İşine yarıyorsa destek olabilirsin.</string>
     <string name="supportBannerLater">Şimdi değil</string>
     <string name="supportBannerOpen">Destek ol</string>
-    <string name="supportCopied">Kopyalandı</string>
     <string name="supportDesc">Shroudly ücretsizdir; reklam ve takip yoktur, böyle de kalacak. Bağışlar sunucuları, kod imzalamayı ve yeni engellere yetişmek için harcanan emeği karşılıyor. Gelen bağışları ve nereye harcandığını açıkça paylaşıyoruz.</string>
-    <string name="supportElsewhere">Diğer tüm ülkeler (Swift)</string>
     <string name="supportPaypal">PayPal ile bağış yap</string>
-    <string name="supportRecipient">Alıcı</string>
-    <string name="supportSepa">SEPA ülkeleri</string>
-    <string name="supportSwiftDesc">Bankandan yurt dışı (Swift) transferi; bu hesap 150\'den fazla ülkeden gelen transferleri alır.</string>
     <string name="supportTitle">Shroudly\'yi destekle</string>
     <string name="tabApp">Uygulama</string>
     <string name="tabConnection">Bağlantı</string>
@@ -358,7 +349,7 @@
     <string name="upload">Yükleme</string>
     <string name="uptime">Çalışma süresi</string>
     <string name="versionLabel">Sürüm {version}</string>
-    <string name="whatsNewAndroid">Tor, telefonunuz ağ değiştirdiğinde (Wi-Fi\'dan mobil veriye ve geri) dakikalar sonra değil, hemen yeniden bağlanıyor.\nAğın adresinden engellediği site adları artık o sitenin orada cevap veren başka bir sunucusundan açılıyor (örneğin TTNet\'te Roblox Studio).\nKendi köprülerinle Tor: Snowflake ve Tor\'un hazır köprüleri engelliyse elindeki köprüleri Ayarlar\'da, son çare bölümüne yapıştır. Tor önce onları dener.\nTelefonun kendi pil yöneticisi Shroudly\'yi yine de kapatırsa (vivo, Xiaomi, Huawei, Samsung, OPPO ve diğerleri) Shroudly artık bunu söylüyor ve o markanın ayarının yerini gösteriyor.\nKendi sunucunuz artık birden çok sunucu saklıyor: aralarında tek dokunuşla geçin ya da birini silmeden kullanmayı bırakın.</string>
+    <string name="whatsNewAndroid">Ortak motorda küçük kararlılık düzeltmeleri.\nTor, telefonunuz ağ değiştirdiğinde (Wi-Fi\'dan mobil veriye ve geri) dakikalar sonra değil, hemen yeniden bağlanıyor.\nAğın adresinden engellediği site adları artık o sitenin orada cevap veren başka bir sunucusundan açılıyor (örneğin TTNet\'te Roblox Studio).\nKendi köprülerinle Tor: Snowflake ve Tor\'un hazır köprüleri engelliyse elindeki köprüleri Ayarlar\'da, son çare bölümüne yapıştır. Tor önce onları dener.\nTelefonun kendi pil yöneticisi Shroudly\'yi yine de kapatırsa (vivo, Xiaomi, Huawei, Samsung, OPPO ve diğerleri) Shroudly artık bunu söylüyor ve o markanın ayarının yerini gösteriyor.</string>
     <string name="whatsNewOk">Tamam</string>
     <string name="whatsNewTitle">{version} sürümünde yenilikler</string>
 </resources>

@@ -312,20 +312,11 @@
     <string name="stratSplitMid">SNI ортасынан бөлу</string>
     <string name="stratSplitSni">SNI тұсынан бөлу</string>
     <string name="strategy">Айналып өту стратегиясы</string>
-    <string name="supportAccountNumber">Шот нөмірі</string>
-    <string name="supportBank">Банк аударымы</string>
-    <string name="supportBankFrom">Қайдан жібересіз</string>
-    <string name="supportBankName">Банк</string>
     <string name="supportBanner">Shroudly тегін және қайырымдылықпен жұмыс істейді. Пайдасы тисе, оны қолдай аласыз.</string>
     <string name="supportBannerLater">Қазір емес</string>
     <string name="supportBannerOpen">Қолдау</string>
-    <string name="supportCopied">Көшірілді</string>
     <string name="supportDesc">Shroudly тегін, жарнамасыз әрі бақылаусыз, солай қала береді. Қайырымдылық серверлердің, код қолтаңбасының және жаңа бұғаттауларға ілесу жұмысының шығынын жабады. Не түскенін және неге жұмсалғанын ашық бөлісеміз.</string>
-    <string name="supportElsewhere">Кез келген басқа жер (Swift)</string>
     <string name="supportPaypal">PayPal арқылы қайырымдылық жасау</string>
-    <string name="supportRecipient">Алушы</string>
-    <string name="supportSepa">SEPA елдері</string>
-    <string name="supportSwiftDesc">Банкіңізден халықаралық аударым; бұл шот 150-ден астам елден аударым қабылдайды.</string>
     <string name="supportTitle">Shroudly-ді қолдау</string>
     <string name="tabApp">Бағдарлама</string>
     <string name="tabConnection">Қосылым</string>
@@ -358,7 +349,7 @@
     <string name="upload">Жүктеп салу</string>
     <string name="uptime">Жұмыс уақыты</string>
     <string name="versionLabel">Нұсқа {version}</string>
-    <string name="whatsNewAndroid">Телефон желіні ауыстырғанда (Wi-Fi-дан мобильді деректерге және кері) Tor бірнеше минуттан кейін емес, бірден қайта қосылады.\nЖелі мекенжайы бойынша бұғаттайтын сайт атаулары енді сол сайттың сол жерде жауап беретін басқа серверінен ашылады (мысалы, TTNet-тегі Roblox Studio).\nӨз көпірлеріңізбен Tor: Snowflake мен Tor-дың әдеттегі көпірлері бұғатталса, көпірлеріңізді Баптаулардағы соңғы жол бөліміне қойыңыз. Tor алдымен соларды байқайды.\nТелефонның өз батарея менеджері Shroudly-ді бәрібір жапса (vivo, Xiaomi, Huawei, Samsung, OPPO және басқалар), Shroudly енді мұны айтып, сол өндірушінің баптауы қайда екенін көрсетеді.\nӨз серверіңіз енді бірнеше серверді сақтайды: олардың арасында бір түртумен ауысыңыз немесе біреуін өшірмей қолдануды тоқтатыңыз.</string>
+    <string name="whatsNewAndroid">Ортақ қозғалтқыштағы шағын тұрақтылық түзетулері.\nТелефон желіні ауыстырғанда (Wi-Fi-дан мобильді деректерге және кері) Tor бірнеше минуттан кейін емес, бірден қайта қосылады.\nЖелі мекенжайы бойынша бұғаттайтын сайт атаулары енді сол сайттың сол жерде жауап беретін басқа серверінен ашылады (мысалы, TTNet-тегі Roblox Studio).\nӨз көпірлеріңізбен Tor: Snowflake мен Tor-дың әдеттегі көпірлері бұғатталса, көпірлеріңізді Баптаулардағы соңғы жол бөліміне қойыңыз. Tor алдымен соларды байқайды.\nТелефонның өз батарея менеджері Shroudly-ді бәрібір жапса (vivo, Xiaomi, Huawei, Samsung, OPPO және басқалар), Shroudly енді мұны айтып, сол өндірушінің баптауы қайда екенін көрсетеді.</string>
     <string name="whatsNewOk">Түсінікті</string>
     <string name="whatsNewTitle">{version} нұсқасындағы жаңалықтар</string>
 </resources>

@@ -312,20 +312,11 @@
     <string name="stratSplitMid">Tách ở giữa SNI</string>
     <string name="stratSplitSni">Tách tại SNI</string>
     <string name="strategy">Chiến lược vượt chặn</string>
-    <string name="supportAccountNumber">Số tài khoản</string>
-    <string name="supportBank">Chuyển khoản ngân hàng</string>
-    <string name="supportBankFrom">Gửi từ</string>
-    <string name="supportBankName">Ngân hàng</string>
     <string name="supportBanner">Shroudly miễn phí và duy trì nhờ tiền ủng hộ. Nếu nó giúp ích cho bạn, bạn có thể ủng hộ.</string>
     <string name="supportBannerLater">Để sau</string>
     <string name="supportBannerOpen">Ủng hộ</string>
-    <string name="supportCopied">Đã sao chép</string>
     <string name="supportDesc">Shroudly miễn phí, không quảng cáo, không theo dõi và sẽ luôn như vậy. Tiền ủng hộ dùng để trả máy chủ, ký mã và công sức theo kịp các kiểu chặn mới. Chúng tôi công khai số tiền nhận được và việc chi tiêu.</string>
-    <string name="supportElsewhere">Bất kỳ nơi nào khác (Swift)</string>
     <string name="supportPaypal">Ủng hộ qua PayPal</string>
-    <string name="supportRecipient">Người nhận</string>
-    <string name="supportSepa">Các nước SEPA</string>
-    <string name="supportSwiftDesc">Chuyển khoản quốc tế từ ngân hàng của bạn; tài khoản này nhận chuyển khoản từ hơn 150 quốc gia.</string>
     <string name="supportTitle">Ủng hộ Shroudly</string>
     <string name="tabApp">Chương trình</string>
     <string name="tabConnection">Kết nối</string>
@@ -358,7 +349,7 @@
     <string name="upload">Tải lên</string>
     <string name="uptime">Thời gian chạy</string>
     <string name="versionLabel">Phiên bản {version}</string>
-    <string name="whatsNewAndroid">Tor kết nối lại ngay khi điện thoại đổi mạng (từ Wi-Fi sang dữ liệu di động và ngược lại), thay vì vài phút sau.\nCác tên của một trang bị mạng chặn theo địa chỉ giờ mở qua một máy chủ khác của chính trang đó có trả lời ở đó (chẳng hạn Roblox Studio trên TTNet).\nTor với cầu nối của riêng bạn: nơi Snowflake và các cầu nối thường dùng của Tor bị chặn, hãy dán cầu nối của bạn trong Cài đặt, ở mục lối thoát cuối cùng. Tor thử chúng trước.\nNếu trình quản lý pin riêng của điện thoại vẫn đóng Shroudly (vivo, Xiaomi, Huawei, Samsung, OPPO và các hãng khác), Shroudly giờ sẽ báo và chỉ chỗ cài đặt của hãng đó.\nMáy chủ riêng của bạn giờ lưu được nhiều máy chủ: chuyển qua lại bằng một chạm, hoặc ngừng dùng một máy chủ mà không mất nó.</string>
+    <string name="whatsNewAndroid">Sửa lỗi nhỏ về độ ổn định trong bộ máy dùng chung.\nTor kết nối lại ngay khi điện thoại đổi mạng (từ Wi-Fi sang dữ liệu di động và ngược lại), thay vì vài phút sau.\nCác tên của một trang bị mạng chặn theo địa chỉ giờ mở qua một máy chủ khác của chính trang đó có trả lời ở đó (chẳng hạn Roblox Studio trên TTNet).\nTor với cầu nối của riêng bạn: nơi Snowflake và các cầu nối thường dùng của Tor bị chặn, hãy dán cầu nối của bạn trong Cài đặt, ở mục lối thoát cuối cùng. Tor thử chúng trước.\nNếu trình quản lý pin riêng của điện thoại vẫn đóng Shroudly (vivo, Xiaomi, Huawei, Samsung, OPPO và các hãng khác), Shroudly giờ sẽ báo và chỉ chỗ cài đặt của hãng đó.</string>
     <string name="whatsNewOk">Đã hiểu</string>
     <string name="whatsNewTitle">Có gì mới trong {version}</string>
 </resources>

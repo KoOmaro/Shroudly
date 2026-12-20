@@ -312,20 +312,11 @@
     <string name="stratSplitMid">Split in the middle of SNI</string>
     <string name="stratSplitSni">Split at SNI</string>
     <string name="strategy">Bypass strategy</string>
-    <string name="supportAccountNumber">Account number</string>
-    <string name="supportBank">Bank transfer</string>
-    <string name="supportBankFrom">Sending from</string>
-    <string name="supportBankName">Bank</string>
     <string name="supportBanner">Shroudly is free and runs on donations. If it helps you, you can support it.</string>
     <string name="supportBannerLater">Not now</string>
     <string name="supportBannerOpen">Support</string>
-    <string name="supportCopied">Copied</string>
     <string name="supportDesc">Shroudly is free, with no ads and no tracking, and it will stay that way. Donations pay for its servers, code signing and the work of keeping up with new blocks. We share what comes in and what it is spent on.</string>
-    <string name="supportElsewhere">Anywhere else (Swift)</string>
     <string name="supportPaypal">Donate with PayPal</string>
-    <string name="supportRecipient">Recipient</string>
-    <string name="supportSepa">SEPA countries</string>
-    <string name="supportSwiftDesc">An international transfer from your bank; this account takes them from more than 150 countries.</string>
     <string name="supportTitle">Support Shroudly</string>
     <string name="tabApp">Application</string>
     <string name="tabConnection">Connection</string>
@@ -358,7 +349,7 @@
     <string name="upload">Upload</string>
     <string name="uptime">Uptime</string>
     <string name="versionLabel">Version {version}</string>
-    <string name="whatsNewAndroid">Tor connects again right away when your phone switches networks (Wi-Fi to mobile data and back), instead of minutes later.\nA site\'s names that a network blocks by their address now open at another of that site\'s servers that answers there (Roblox Studio on TTNet, for one).\nTor with your own bridges: where Snowflake and Tor\'s usual bridges are blocked, paste bridges you have in Settings, under the last way out. Tor tries them first.\nWhen the phone\'s own battery manager ends Shroudly anyway (vivo, Xiaomi, Huawei, Samsung, OPPO and others), Shroudly now says so and shows where that maker\'s setting is.\nYour own server keeps several servers: switch between them with a tap, or stop using one without losing it.</string>
+    <string name="whatsNewAndroid">Small reliability fixes in the shared engine.\nTor connects again right away when your phone switches networks (Wi-Fi to mobile data and back), instead of minutes later.\nA site\'s names that a network blocks by their address now open at another of that site\'s servers that answers there (Roblox Studio on TTNet, for one).\nTor with your own bridges: where Snowflake and Tor\'s usual bridges are blocked, paste bridges you have in Settings, under the last way out. Tor tries them first.\nWhen the phone\'s own battery manager ends Shroudly anyway (vivo, Xiaomi, Huawei, Samsung, OPPO and others), Shroudly now says so and shows where that maker\'s setting is.</string>
     <string name="whatsNewOk">Got it</string>
     <string name="whatsNewTitle">What\'s new in {version}</string>
 </resources>
