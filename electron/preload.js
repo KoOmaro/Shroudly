@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('electron', {
   repairApp: () => ipcRenderer.invoke('app:repair'),
   // The Connections list (issue #74).
   getConnections: () => ipcRenderer.invoke('conns:list'),
+  getStatsHistory: (span) => ipcRenderer.invoke('stats:history', span),
+  welcomeNetwork: () => ipcRenderer.invoke('welcome:network'),
   allowAdName: (host) => ipcRenderer.invoke('adblock:allow', host),
   // The last way out: Tor here yet, and fetching it now (issue #75).
   getTorStatus: () => ipcRenderer.invoke('tor:status'),
@@ -177,6 +179,9 @@ contextBridge.exposeInMainWorld('electron', {
   onSiteBlocked: (cb) => ipcRenderer.on('dpi:site-blocked', (e, p) => cb(p)),
   onServiceRefused: (cb) => { const h = (e, p) => cb(p); ipcRenderer.on('dpi:service-refused', h); return () => ipcRenderer.removeListener('dpi:service-refused', h); },
   setTitleBarColors: (c) => ipcRenderer.invoke('ui:titlebar', c),
+  // The system's light or dark look as the app knows it (Appearance.js).
+  systemDark: () => { try { const v = ipcRenderer.sendSync('theme:dark'); return typeof v === 'boolean' ? v : null; } catch { return null; } },
+  onSystemDark: (cb) => { const h = (e, dark) => cb(!!dark); ipcRenderer.on('theme:dark', h); return () => ipcRenderer.removeListener('theme:dark', h); },
   onNeedRestart: (cb) => ipcRenderer.on('dpi:need-restart', (e, p) => cb(p)),
   onDnsAutoEnabled: (cb) => ipcRenderer.on('dpi:dns-auto-enabled', (e, p) => cb(p)),
   removeNeedRestartListener: () => ipcRenderer.removeAllListeners('dpi:need-restart'),

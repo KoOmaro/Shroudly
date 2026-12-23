@@ -43,6 +43,7 @@ const Rivals = require('./rivals');
 const FlatpakEnv = require('./flatpak-env');
 const LinkHandlers = require('./link-handlers');
 const RobloxApp = require('./roblox-app');
+const RobloxChannel = require('./roblox-channel');
 const RiotApp = require('./riot-app');
 const { RobloxWatch } = require('./roblox-watch');
 const Autopilot = require('./autopilot');
@@ -871,7 +872,23 @@ function advancedState(active) {
 let trayActive = false;
 let trayLook = null;
 // Windows' taskbar turned light or dark: the tray's line follows.
-app.whenReady().then(() => { nativeTheme.on('updated', () => { if (tray) { trayLook = null; rebuildTrayMenu(); } }); });
+app.whenReady().then(() => { nativeTheme.on('updated', () => {
+  if (tray) { trayLook = null; rebuildTrayMenu(); }
+  // The window's own light or dark look follows the system's (Appearance.js).
+  try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('theme:dark', !!nativeTheme.shouldUseDarkColors); } catch {}
+}); });
+/* The system's look as the app sees it, for the window's "System" theme:
+ * the page's own prefers-color-scheme does not follow every desktop on Linux. */
+ipcMain.on('theme:dark', (e) => { try { e.returnValue = !!nativeTheme.shouldUseDarkColors; } catch { e.returnValue = null; } });
+/* The look the window opens in, before the page has run: the one picked in
+ * Settings → Appearance, or the system's. Its background and the strip under
+ * the caption buttons in those colours, so it never flashes the other one. */
+function windowLook() {
+  let pick = 'system';
+  try { pick = String((store.get('uiPrefs') || {}).shroudly_theme || 'system'); } catch {}
+  const dark = pick === 'dark' || (pick !== 'light' && (() => { try { return !!nativeTheme.shouldUseDarkColors; } catch { return true; } })());
+  return dark ? { bg: '#070b16', symbol: '#9aa8c7' } : { bg: '#f3f6fb', symbol: '#46536b' };
+}
 function rebuildTrayMenu(active = trayActive) {
   trayActive = active;
   if (!tray) return;
@@ -1162,6 +1179,7 @@ async function createWindow({ show = true, minimised = false, quiet = false } = 
   const { screen } = require('electron');
   const workHeight = () => { try { return screen.getPrimaryDisplay().workAreaSize.height; } catch { return 0; } };
   const fit = Launch.windowHeights(workHeight());
+  const look = windowLook();
   const win = new BrowserWindow({
     width: 460, height: fit.height,
     minWidth: 360, minHeight: fit.minHeight,
@@ -1183,8 +1201,8 @@ async function createWindow({ show = true, minimised = false, quiet = false } = 
     // traffic lights on macOS, the system caption buttons on Windows/Linux.
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 13, y: 12 } }
-      : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b0f17', symbolColor: '#a3afc4', height: 36 } }),
-    backgroundColor: '#0b0f17',
+      : { titleBarStyle: 'hidden', titleBarOverlay: { color: look.bg, symbolColor: look.symbol, height: 36 } }),
+    backgroundColor: look.bg,
     show: false,
   });
   mainWindow = win;
@@ -1436,6 +1454,7 @@ async function safeStart({ user = false } = {}) {
     setTimeout(() => { ensureAdblock().catch(() => {}); }, 5000);
     setTimeout(() => { if (storeApps) storeApps.survey().catch(() => {}); }, 3000);
     robloxWatch.warm();
+    if (channelRepair) channelRepair.start();
     return { ...(r || { success: true }), routed };
   } catch (e) {
     // An antivirus block has its own line already (securityBlocked).
@@ -1450,6 +1469,7 @@ async function safeStop({ user = false } = {}) {
   if (user) { store.set(PROTECTION_KEY, false); lastStartFailed = false; addLog('info', 'Stop pressed by the user'); }
   // Nothing of Roblox's is stopped or started once protection is going off.
   robloxWatch.halt();
+  if (channelRepair) channelRepair.stop();
   // A question about Tor belongs to this session: a new one asks again.
   torAsk = null;
   // A settings change still waiting to be applied belongs to the session
@@ -1493,7 +1513,7 @@ let loginTaskSaid = false;
 
 /* The real executable on disk: inside an AppImage, process.execPath is a
  * temporary mount that is gone after a reboot. */
-function launcherPath() { return process.env.APPIMAGE || process.execPath; }
+function launcherPath() { return process.env.APPIMAGE || (process.platform === 'linux' && process.env.SHROUDLY_LAUNCHER) || process.execPath; }
 
 /* exe: what the Linux entry starts (an AppImage an update has just renamed). */
 /* macOS: a copy run from its disk image, or from Downloads (where App
@@ -2375,7 +2395,31 @@ ipcMain.handle('dpi:status', () => ({
   ownServerDown: (engine && engine.isActive() && engine.advice && engine.advice.ownServerDown) || null,
   // ...and while it does, the address sites see through it: { server, ip }.
   ownServerExit: (engine && engine.isActive() && engine.advice && engine.advice.ownServerExit) || null,
+  // The Protection screen: blocked sites opened since protection started,
+  // the last of them, the network, and the modes at work.
+  opened: (engine && engine.isActive() && engine.bypassCount) || 0,
+  lastOpened: (engine && engine.isActive() && engine.lastBypass) || null,
+  net: (engine && engine.isActive() && engine.netInfo) || null,
+  modes: modesShown(),
 }));
+/* The modes the Protection screen lists: each one this computer can have,
+ * and whether it is on. What can be had is looked at once a minute (it reads
+ * files); the window asks every second. */
+let modesKnown = { at: 0, discord: false, advanced: false };
+function modesShown() {
+  if (Date.now() - modesKnown.at > 60000) {
+    let discord = false;
+    try { discord = DiscordApp.installed().length > 0; } catch {}
+    let adv = false;
+    try { adv = !!(advanced && advanced.available()); } catch {}
+    modesKnown = { at: Date.now(), discord, advanced: adv };
+  }
+  const list = [];
+  if (appModeSupported()) list.push({ id: 'apps', on: store.get('appMode') === true });
+  if (modesKnown.advanced || (advanced && advanced.active)) list.push({ id: 'advanced', on: !!(advanced && advanced.active) });
+  if (modesKnown.discord || store.get('discordMode') === true) list.push({ id: 'discord', on: store.get('discordMode') === true });
+  return list;
+}
 ipcMain.handle('dpi:probe', (e, host) => {
   if (engine && typeof host === 'string' && host) { userTests.set(host.toLowerCase(), Date.now()); engine.probe(host); }
   return { success: true };
@@ -2474,10 +2518,12 @@ ipcMain.handle('sitelist:info', () => ({
  * renderer sends is only ever used as a colour, and an unparseable one is
  * refused by Electron, so it is passed through inside a try. */
 ipcMain.handle('ui:titlebar', (_e, c) => {
-  if (process.platform === 'darwin') return false;
   if (!mainWindow || mainWindow.isDestroyed() || !c) return false;
   const ok = (v) => typeof v === 'string' && /^#[0-9a-f]{3,8}$|^rgba?\(/i.test(v.trim());
   if (!ok(c.color) || !ok(c.symbolColor)) return false;
+  // Behind the page while it resizes or reloads: the theme's own colour.
+  if (ok(c.bg)) { try { mainWindow.setBackgroundColor(c.bg); } catch {} }
+  if (process.platform === 'darwin') return false;
   try { mainWindow.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 36 }); return true; }
   catch { return false; }
 });
@@ -2894,12 +2940,26 @@ function setStudioReopen(at, note) {
 }
 
 function soonProxy(r) { if (r && engine) engine.checkProxySoon(); return r; }
+const gamesOn = () => store.get('appMode') === true && !!appProxy && appProxy.running;
+const channelRepair = process.platform === 'win32' && process.env.LOCALAPPDATA ? new RobloxChannel.ChannelRepair({
+  now: Date.now,
+  port: () => !app.isQuitting && gamesOn() && engine && engine.isActive() ? engine.port : null,
+  dir: path.join(process.env.LOCALAPPDATA, 'Roblox', 'logs'),
+  read: RobloxChannel.readChannel,
+  reset: RobloxChannel.resetChannel,
+  get: (url, socksPort) => RobloxApp.get(url, {
+    socksPort, connect: DiscordRelay.socksConnect, settingsProbe: true, timeoutMs: 5000, redirects: 0,
+  }),
+  log: addLog, tell: autoTell,
+}) : null;
+
 const robloxWatch = new RobloxWatch({
   now: () => Date.now(),
   setTimeout: (fn, ms) => { const h = setTimeout(fn, ms); if (h.unref) h.unref(); return h; },
   clearTimeout: (h) => clearTimeout(h),
   watched: RobloxApp.routeWatched(),
-  on: () => store.get('appMode') === true && !!appProxy && appProxy.running,
+  on: gamesOn,
+  channelFailure: channelRepair ? () => channelRepair.run() : null,
   active: () => !!(engine && engine.isActive()),
   blocked: () => !!(autopilot && autopilot.isBlocked('roblox')),
   stillBlocked: () => (autopilot ? autopilot.stillBlocked('roblox') : Promise.resolve(false)),
@@ -2930,7 +2990,11 @@ const robloxWatch = new RobloxWatch({
   reannounce: () => { try { if (appEnv) appEnv.announce(); } catch {} },
   // A program of Roblox's started: it, or its installer, may have written
   // its links again (link-handlers.js).
-  newProcess: () => checkLinksSoon(),
+  newProcess: () => {
+    checkLinksSoon();
+    // The logs directory may have appeared with the first Player install.
+    if (channelRepair) channelRepair.start();
+  },
 });
 robloxWatch.start();
 
@@ -3036,6 +3100,7 @@ async function applyAppModeNow(on) {
     appState.studioReopenParams = null;
     linksSaid = '';
     robloxWatch.modeOff();
+    if (channelRepair) channelRepair.stop();
     addLog('success', 'Games and apps mode off: settings restored');
     sendAppState();
     return { success: true };
@@ -3114,6 +3179,7 @@ async function applyAppModeNow(on) {
     robloxWatch.modeOn(await RobloxApp.processes(), setAt);
     addLog('success', 'Games and apps mode on: Roblox and similar programs go through Shroudly');
   } else robloxWatch.warm();
+  if (channelRepair) channelRepair.start();
   sendAppState();
   await applyLinks();
   return { success: true };
@@ -4071,6 +4137,21 @@ ipcMain.handle('datadir:set', (e, target) => {
 
 /* The Connections list (Stats; issue #74): what went through Shroudly, by
  * name, with the names Shroudly itself uses marked, and the user's blocks. */
+/* The welcome screen: the network the computer is on ('Wi-Fi', 'wired',
+ * 'mobile', or null with its name). */
+ipcMain.handle('welcome:network', async () => {
+  try {
+    const name = await Diagnostics.defaultRoute();
+    return { name: name || '', kind: await Diagnostics.networkKind(name) };
+  } catch { return { name: '', kind: null }; }
+});
+/* The Statistics screen: what was opened over the last 1, 7 or 30 days
+ * (site-history.js), with what is going on right now folded in. */
+ipcMain.handle('stats:history', async (_e, span) => {
+  if (!engine) return null;
+  if (engine.isActive()) { try { engine.history.sample(await engine.connsList(1200)); } catch {} }
+  return engine.history.summary(span);
+});
 ipcMain.handle('conns:list', async () => {
   const rows = engine ? await engine.connsList() : [];
   let own = null;

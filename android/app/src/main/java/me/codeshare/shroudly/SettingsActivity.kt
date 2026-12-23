@@ -61,7 +61,7 @@ class SettingsActivity : Activity() {
     }
 
     // In the language chosen below (Lang; before Android 13).
-    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Lang.wrap(base))
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Look.wrap(Lang.wrap(base)))
 
     /* The sections whose explanations are shown, and how each draws its
      * settings again (see explanations()). */
@@ -119,9 +119,12 @@ class SettingsActivity : Activity() {
         val (header, p) = Chrome.header(this)
         pill = p
         frame.addView(header, 0)
+        // The B design: no bar over the page, the page has its title.
+        header.visibility = View.GONE
         frame.addView(Chrome.bottomBar(this, Chrome.Tab.SETTINGS) { Chrome.go(this, it) })
         groupSettings()
         edgeToEdge()
+        showThemes()
         showAccents()
         showLogos()
         showMode()
@@ -456,6 +459,57 @@ class SettingsActivity : Activity() {
         // The names break only after a dot, never inside a word.
         findViewById<Switch>(R.id.remoteControl).text = titled(getString(R.string.androidRemoteControl), ifOpen(R.id.automationTitle,
             text(R.string.androidRemoteControlDesc, "package" to Fit.breakable(packageName), "action" to Fit.breakable(AutomationReceiver.ACTION_START.substringBeforeLast('.')))))
+    }
+
+    /* Light or dark (Look.kt): three choices side by side, the chosen one
+     * lit in the accent, as the desktop's (SettingsPanel.js). The window is
+     * made again in the new look; the main window follows when it comes back. */
+    private fun showThemes() {
+        val row = findViewById<LinearLayout>(R.id.themes)
+        val density = resources.displayMetrics.density
+        val chosen = Look.chosen(this)
+        val accent = Accent.color(this, R.attr.accentLight)
+        for (id in Look.OPTIONS) {
+            val on = id == chosen
+            row.addView(TextView(this).apply {
+                text = getString(when (id) { "light" -> R.string.themeLight; "dark" -> R.string.themeDark; else -> R.string.themeSystem })
+                gravity = android.view.Gravity.CENTER
+                textSize = 14f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                setTextColor(if (on) accent else getColor(R.color.text_dim))
+                minHeight = (44 * density).toInt()
+                setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(Accent.color(this@SettingsActivity, R.attr.accentSoft)),
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 100 * density
+                        if (on) {
+                            setColor(Accent.color(this@SettingsActivity, R.attr.accentSoft))
+                            setStroke((1 * density).toInt(), Accent.color(this@SettingsActivity, R.attr.accentLine))
+                        } else setColor(0)
+                    },
+                    android.graphics.drawable.GradientDrawable().apply { cornerRadius = 100 * density; setColor(0xFFFFFFFF.toInt()) },
+                )
+                isSelected = on
+                isClickable = true
+                isFocusable = true
+                accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.isCheckable = true
+                        info.isChecked = on
+                        info.className = android.widget.RadioButton::class.java.name
+                    }
+                }
+                setOnClickListener {
+                    if (id == Look.chosen(this@SettingsActivity)) return@setOnClickListener
+                    Look.set(this@SettingsActivity, id)
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
     }
 
     /* Appearance: the accents as round swatches, the chosen one ringed, in
@@ -1409,16 +1463,18 @@ class SettingsActivity : Activity() {
         connection.addView(sitesTitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         connection.addView(sitesCard(sitesTitle.id), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         val names = listOf(R.string.tabGeneral, R.string.tabConnection, R.string.tabSharing, R.string.tabApp)
-        val accent = Accent.color(this, R.attr.accentLight)
+        // The B design's tabs: the names in a row, the chosen one in the
+        // text colour with a line in the accent under it, a fine line under
+        // the row; sideways when they do not fit.
+        val accent = Accent.color(this, R.attr.accent)
         val buttons = names.map { n ->
             TextView(this).apply {
                 setText(n)
                 gravity = android.view.Gravity.CENTER
                 maxLines = 1
-                textSize = 13.5f
-                minHeight = dpx(40f)
-                setPadding(dpx(12f), dpx(6f), dpx(12f), dpx(6f))
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                textSize = 14f
+                minHeight = dpx(44f)
+                setPadding(dpx(2f), dpx(10f), dpx(2f), dpx(10f))
                 isClickable = true
                 isFocusable = true
             }
@@ -1426,22 +1482,28 @@ class SettingsActivity : Activity() {
         fun pick(i: Int) {
             for ((k, b) in boxes.withIndex()) b.visibility = if (k == i) View.VISIBLE else View.GONE
             for ((k, t) in buttons.withIndex()) {
-                t.setTextColor(if (k == i) accent else getColor(R.color.text_dim))
-                t.background = if (k == i) android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dpx(11f).toFloat()
-                    setColor((accent and 0x00FFFFFF) or 0x1F000000)
-                    setStroke(dpx(1f), (accent and 0x00FFFFFF) or 0x61000000)
-                } else null
+                val on = k == i
+                t.isSelected = on
+                t.setTextColor(getColor(if (on) R.color.text else R.color.text_dim))
+                t.typeface = Typeface.create(if (on) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+                t.background = if (on) android.graphics.drawable.LayerDrawable(arrayOf(
+                    android.graphics.drawable.GradientDrawable().apply { setColor(accent); cornerRadius = dpx(1f).toFloat() },
+                )).apply { setLayerGravity(0, android.view.Gravity.BOTTOM or android.view.Gravity.FILL_HORIZONTAL); setLayerHeight(0, dpx(2f)) } else null
             }
             getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("settingsTab", i).apply()
         }
         for ((i, b) in buttons.withIndex()) b.setOnClickListener { pick(i) }
-        // One line while the four names fit whole, else two by two (FitTabs).
-        val bar = FitTabs(this, buttons).apply {
-            background = getDrawable(R.drawable.card)
-            setPadding(dpx(4f), dpx(4f), dpx(4f), dpx(4f))
-        }
-        col.addView(bar, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dpx(14f) })
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((i, b) in buttons.withIndex()) row.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (i > 0) marginStart = dpx(20f) })
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        bar.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(row)
+        })
+        bar.addView(View(this).apply { setBackgroundColor(getColor(R.color.line)) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpx(1f)))
+        col.addView(bar, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dpx(4f) })
+        col.addView(Chrome.pageTitle(this, R.string.navSettings), 0)
         pick(getSharedPreferences("ui", MODE_PRIVATE).getInt("settingsTab", 0).coerceIn(0, 3))
     }
 

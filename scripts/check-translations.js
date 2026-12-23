@@ -71,8 +71,10 @@ for (const file of fs.readdirSync(path.join(root, 'electron'))) {
   for (const match of source.matchAll(/\b(?:tr\(\)|s)\.([a-z]\w*)/g)) if (translations.en && match[1] in translations.en) allSource += `'${match[1]}'\n`;
 }
 
-// Linux's polkit action (scripts/gen-polkit.js) reads its own keys by name.
+// Linux's polkit action (scripts/gen-polkit.js) and launcher
+// (scripts/linux-launcher.js) read their own keys by name.
 allSource += fs.readFileSync(path.join(root, 'scripts', 'gen-polkit.js'), 'utf8') + '\n';
+allSource += fs.readFileSync(path.join(root, 'scripts', 'linux-launcher.js'), 'utf8') + '\n';
 
 // The Android app uses keys as string resources (android/scripts/gen-strings.js):
 // R.string.key and @string/key, with a trailing _ where the key is a Java keyword.
@@ -150,6 +152,11 @@ const SAME_AS_ENGLISH = {
   // "Logo" is the word in these languages too; French writes "Styles" as English does.
   logoChoice: 'de fr id ku ms tr vi',
   logoStyles: 'fr',
+  // French "Sections", Portuguese "sites": the same words.
+  navSections: 'fr',
+  statsSites: 'fr pt',
+  settingsUpdates: 'de',
+  settingsVersion: 'de fr',
   testPlaceholder: '*',
   // Apps' own names: Conduit (Psiphon), Orbot (Tor).
   helpOthersConduit: '*',

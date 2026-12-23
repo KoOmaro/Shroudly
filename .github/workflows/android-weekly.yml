@@ -31,7 +31,9 @@ jobs:
   emulator:
     name: Emulator (API ${{ matrix.api }})
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # The screenshots (two looks, three sizes, four languages) take as long
+    # again as the checks.
+    timeout-minutes: ${{ inputs.shots && 130 || 75 }}
     strategy:
       # One version failing says nothing about the other.
       fail-fast: false
@@ -70,7 +72,7 @@ jobs:
           node android/scripts/gen-donate.js --check
       - name: Debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: bash scripts/gradle-retry.sh --no-daemon assembleDebug
       - name: The app on an Android emulator (x86_64, API ${{ matrix.api }})
         env:
           SHROUDLY_SHOTS: ${{ inputs.shots && '1' || '0' }}

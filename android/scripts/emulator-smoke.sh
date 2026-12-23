@@ -928,7 +928,8 @@ say "a long press on the Quick Settings tile opens Shroudly's window"
 # ── Screenshots for a layout review (SHROUDLY_SHOTS=1) ─────────────────────
 # Protection on, then the main screen (top and scrolled), Settings,
 # Connections and Follow on a small phone, a usual phone and a tablet, in
-# English, Turkish, Persian (right to left) and German, and with large text.
+# English, Turkish, Persian (right to left) and German, in the phone's light
+# and dark look (the app follows it), and with large text.
 # Pictures only: nothing is checked here (android/smoke-out/shots).
 if [ "${SHROUDLY_SHOTS:-0}" = 1 ]; then
   out="$(dirname "$0")/../smoke-out/shots"; mkdir -p "$out"
@@ -938,18 +939,31 @@ if [ "${SHROUDLY_SHOTS:-0}" = 1 ]; then
   scroll_down() { sh_ "input swipe 540 1500 540 400 400" >/dev/null; }
   for size in "720x1280:320" "1080x2400:420" "1600x2560:320"; do
     sh_ "wm size ${size%%:*}; wm density ${size##*:}" >/dev/null
+    for look in no yes; do
+    sh_ "cmd uimode night $look" >/dev/null 2>&1
     for lang in en tr fa de; do
       sh_ "cmd locale set-app-locales $PKG --locales $lang" >/dev/null 2>&1
       sh_ "am force-stop $PKG" >/dev/null; ctl start; sleep 4
-      sh_ "am start -W -n $PKG/.MainActivity" >/dev/null; tag="${size%%:*}-$lang"
+      sh_ "cmd statusbar collapse" >/dev/null 2>&1
+      sh_ "am start -W -n $PKG/.MainActivity" >/dev/null; tag="${size%%:*}-$lang-$([ $look = yes ] && echo dark || echo light)"
       shot "$tag-main"; scroll_down; shot "$tag-main-scrolled"
+      # The other tabs of the bottom bar (Statistics, Logs), then back.
+      tap_id "tabStats" && shot "$tag-stats"
+      tap_id "tabLogs" && shot "$tag-logs"
+      tap_id "tabProtection"
       # The other screens are not exported: opened from the window, as a person would.
       tap_id "connectionsTile" && shot "$tag-connections"; sh_ "input keyevent KEYCODE_BACK" >/dev/null; sleep 1
       ui_seek "resource-id=\"$PKG:id/followRow\"" && tap_id "followRow" && shot "$tag-follow"; sh_ "input keyevent KEYCODE_BACK" >/dev/null; sleep 1
-      for _ in 1 2 3; do sh_ "input swipe 160 150 160 900 200" >/dev/null; done
+      # Back to the top with swipes from the middle: one from the top edge
+      # pulls the notification shade down on Android 15 and later, where the
+      # window is drawn under the status bar.
+      for _ in 1 2 3; do sh_ "input swipe 160 500 160 1100 200" >/dev/null; done
+      sh_ "cmd statusbar collapse" >/dev/null 2>&1
       tap_id "settingsTop" && shot "$tag-settings"; sh_ "input keyevent KEYCODE_BACK" >/dev/null; sleep 1
     done
+    done
   done
+  sh_ "cmd uimode night no" >/dev/null 2>&1
   sh_ "wm size 1080x2400; wm density 420; settings put system font_scale 1.3" >/dev/null
   sh_ "cmd locale set-app-locales $PKG --locales en" >/dev/null 2>&1
   sh_ "am force-stop $PKG" >/dev/null; ctl start; sleep 4
