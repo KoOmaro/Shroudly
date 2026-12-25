@@ -84,7 +84,6 @@ contextBridge.exposeInMainWorld('electron', {
   onNotice: (cb) => { const h = (e, n) => cb(n); ipcRenderer.on('notice', h); return () => ipcRenderer.removeListener('notice', h); },
   installUpdate: () => ipcRenderer.invoke('update:install'),
   postponeUpdate: () => ipcRenderer.invoke('update:postpone'),
-  moveToApplications: () => ipcRenderer.invoke('update:moveToApplications'),
   onUpdateState: (cb) => ipcRenderer.on('update:state', (e, s) => cb(s)),
   removeUpdateListener: () => ipcRenderer.removeAllListeners('update:state'),
 
@@ -138,6 +137,7 @@ contextBridge.exposeInMainWorld('electron', {
   removeSiteListListener: () => ipcRenderer.removeAllListeners('sitelist:changed'),
   getOnlineCount: () => ipcRenderer.invoke('presence:get'),
   refreshOnlineCount: () => ipcRenderer.invoke('presence:refresh'),
+  getOnlineMap: () => ipcRenderer.invoke('presence:map'),
   onOnlineCount: (cb) => ipcRenderer.on('presence:count', (e, n) => cb(n)),
   removeOnlineCountListener: () => ipcRenderer.removeAllListeners('presence:count'),
 

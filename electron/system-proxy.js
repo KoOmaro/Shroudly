@@ -957,7 +957,7 @@ ${v6}${local}${directCheck}
     } catch (e) { this.log('warning', `Could not save proxy state: ${e.message}`); }
   }
 
-  static _owner() { return { pid: process.pid, ...Boot.record(), exe: path.basename(process.execPath) }; }
+  static _owner() { return { pid: process.pid, ...Boot.record(), exe: Boot.processName() }; }
 
   /* Is the Shroudly that wrote a state file still running? Its process, on
    * this boot of the machine, under the same program name: a process id from
@@ -975,7 +975,7 @@ ${v6}${local}${directCheck}
         ? exec.runSync('tasklist.exe', ['/fi', `PID eq ${owner.pid}`, '/fo', 'csv', '/nh'], 3000)
         : exec.runSync('ps', ['-o', 'comm=', '-p', String(owner.pid)], 3000);
     } catch { return true; }
-    return String(out).toLowerCase().includes(name);
+    return Boot.listsProgram(out, owner.exe);
   }
 
   /* The state file of an earlier run, if it is there and for this system. */
@@ -2363,10 +2363,13 @@ $t = Add-Type -MemberDefinition $sig -Name WinINet -Namespace Net -PassThru
     if (this.snapshot.mode === 'system' || this.snapshot.mode === 'admin') return this.status;
     const session = this.snapshot;
     const services = await this._macServices();
+    const before = this._macSnapshotServices(services);
+    // What each had by hand, as at any other start (priorProxy).
+    for (const s of before) s.prevManual = await this._macManual(s.name);
     if (this.snapshot !== session || !this.applied) return { ok: false, code: 'not_active' };
     const holdFile = this._holdFile();
     const snap = {
-      services: this._macSnapshotServices(services),
+      services: before,
       mode: 'admin',
       form: 'pac',
       appliedMode: this.mode,

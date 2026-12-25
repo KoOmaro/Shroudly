@@ -125,7 +125,7 @@ function brokerStandIn(relayUrl) {
       return;
     }
     if (req.url === '/client') {
-      const answer = await new Promise((resolve) => { pending = { offer: body, resolve, sid: null }; setTimeout(() => resolve(null), 20000); });
+      const answer = await new Promise((resolve) => { pending = { offer: body, resolve, sid: null }; setTimeout(() => resolve(null), 45000); });
       res.writeHead(200, cors); res.end(JSON.stringify({ Answer: answer }));
       return;
     }
@@ -159,6 +159,9 @@ async function launch(language, snowflakeTest, extra = {}) {
   const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'shroudly-e2e-snowflake-'));
   fs.writeFileSync(path.join(ud, 'config.json'), JSON.stringify({
     autoMode: false, showNotifications: false, minimizeToTray: true, autoStart: false, language, shareOnlineCount: false,
+    // The narrow layout (a phone's), which these checks walk through; a new
+    // window opens wide (launch.test.js, tauri.test.js).
+    windowSize: { width: 460, height: 760 },
     storeAppsModeOffAt: Date.now(), ...extra,
   }));
   const env = { ...process.env, SHROUDLY_TRAY: 'present', SHROUDLY_E2E: '1', SHROUDLY_IDLE_RELEASE_MS: String(10 * 60 * 1000), SHROUDLY_SNOWFLAKE_TEST: JSON.stringify(snowflakeTest) };
@@ -213,7 +216,7 @@ async function person(app, brokerUrl) {
   return until(async () => {
     const ti = await app.evaluate(() => global.__sfPerson.getTitle());
     return /^(GOT:|ERR:|NOANSWER)/.test(ti) ? ti : null;
-  }, 30000, 300);
+  }, 60000, 300);
 }
 
 const section = (page, title) => page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });

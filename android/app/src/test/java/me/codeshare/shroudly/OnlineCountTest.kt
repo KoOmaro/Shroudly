@@ -257,4 +257,25 @@ class OnlineCountTest {
         assertEquals(json, OnlineHttp.text(Http1.Response(200, emptyMap(), json.toByteArray())))
         assertNull(OnlineHttp.text(Http1.Response(200, mapOf("content-encoding" to "br"), byteArrayOf(1, 2, 3))))
     }
+
+    // The map (2.7.16): the country goes with the ping exactly as the desktop
+    // sends it (JSON.stringify({ id, cc })), and the answer is read as counts only.
+    @Test fun bodyWithCountryAndMapAnswer() {
+        assertEquals("{\"id\":\"abc\",\"cc\":\"TR\"}", Pinger.body("abc", "TR"))
+        assertEquals("{\"id\":\"abc\"}", Pinger.body("abc", "tr"))
+        assertEquals("{\"id\":\"abc\"}", Pinger.body("abc", null))
+        val c = Pinger.crowdIn("{\"online\":5,\"countries\":{\"TR\":3,\"bad\":2,\"DE\":0},\"cities\":[{\"cc\":\"TR\",\"city\":\"İstanbul\",\"lat\":41,\"lon\":28.9,\"n\":2},{\"cc\":\"TR\",\"city\":\"x\",\"lat\":99,\"lon\":0,\"n\":1}],\"interval\":60}")!!
+        assertEquals(mapOf("TR" to 3), c.countries)
+        assertEquals(1, c.cities.size)
+        assertEquals("İstanbul", c.cities[0].city)
+        assertEquals(null, Pinger.crowdIn("{\"online\":5}"))
+        assertEquals(null, Pinger.crowdIn("not json"))
+        // The phone's own city, only in the country it named.
+        val mine = "{\"online\":5,\"interval\":60,\"place\":{\"cc\":\"VN\",\"city\":\"Da Nang\",\"lat\":16.1,\"lon\":108.2}}"
+        assertEquals(WorldMap.Place("VN", "Da Nang", 16.1, 108.2), Pinger.placeIn(mine, "VN"))
+        assertEquals(null, Pinger.placeIn(mine, "US"))
+        assertEquals(null, Pinger.placeIn(mine, null))
+        assertEquals(null, Pinger.placeIn("{\"online\":5}", "VN"))
+        assertEquals(null, Pinger.placeIn(mine.replace("16.1", "99"), "VN"))
+    }
 }

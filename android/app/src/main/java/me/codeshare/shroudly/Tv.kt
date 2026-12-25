@@ -1,6 +1,5 @@
 package me.codeshare.shroudly
 
-import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
@@ -19,10 +18,12 @@ import android.widget.EditText
  * later (rows, cards that appear) get it the moment they are reached.
  */
 object Tv {
-    fun isTv(ctx: Context): Boolean {
-        val ui = ctx.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        return ui?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-    }
+    /* From the configuration, not UiModeManager: a window asks this while it
+     * is still being attached (Look.wrap), and from Android 16 QPR2 on the
+     * manager then asks the window itself, which has no context yet: the app
+     * closed as it opened on every such phone (issue #165). */
+    fun isTv(ctx: Context): Boolean =
+        ctx.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
 
     fun rings(window: Window) {
         val ctx = window.context
@@ -44,7 +45,7 @@ object Tv {
     private fun ring(v: View, accent: Int, d: Float): StateListDrawable {
         val shape = GradientDrawable().apply {
             setStroke((3 * d).toInt(), accent)
-            if (v.id == R.id.toggle) shape = GradientDrawable.OVAL else cornerRadius = 12 * d
+            cornerRadius = 12 * d
         }
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_focused), shape)

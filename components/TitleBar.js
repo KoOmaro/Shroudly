@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { logoSrc, useLogo } from './Appearance';
 
 /* Draggable title bar. In the Electron build the window buttons are the OS's
  * own (see the BrowserWindow options in electron/main.js): macOS draws its
@@ -15,6 +16,7 @@ import { useLanguage } from '../contexts/LanguageContext';
  * buttons themselves. */
 export default function TitleBar() {
   const { t } = useLanguage();
+  const logo = useLogo();
   const [platform, setPlatform] = useState(null);
   const [tauri, setTauri] = useState(false);
   useEffect(() => {
@@ -29,7 +31,7 @@ export default function TitleBar() {
     <div
       dir="ltr"
       data-tauri-drag-region=""
-      className={`drag flex h-[37px] shrink-0 items-center ${mac ? 'justify-center' : 'ps-3'}`}
+      className={`title-bar drag flex h-[37px] shrink-0 items-center ${mac ? 'justify-center' : 'ps-3'}`}
       style={{
         // Opaque, and the very colour the OS paints behind its caption buttons
         // (Appearance sends it), so the strip reads as one piece in every
@@ -42,7 +44,9 @@ export default function TitleBar() {
         paddingRight: native && !drawn ? 138 : undefined,
       }}
     >
-      <span data-tauri-drag-region="" className="select-none text-[12px] font-semibold tracking-wide" style={{ color: 'var(--text-dim)' }}>
+      <span data-tauri-drag-region="" className="flex select-none items-center gap-1.5 text-[12px] font-semibold tracking-wide" style={{ color: 'var(--text-dim)' }}>
+        {/* The logo the user picked, as on the taskbar and the Dock. */}
+        <img data-tauri-drag-region="" src={logoSrc(logo)} alt="" width={16} height={16} draggable={false} className="h-4 w-4 rounded-[4px]" />
         Shroudly
       </span>
       {drawn && (

@@ -67,6 +67,7 @@ const i18n = require('./main-i18n');
 const Families = require('./families');
 const ServiceCheck = require('./service-check');
 const { restoreProxy } = require('./restore-proxy');
+const { HomeLoc } = require('./home-loc');
 const SystemProxy = require('./system-proxy');
 const WinReg = require('./win-reg');
 const Watchdog = require('./watchdog');
@@ -109,6 +110,7 @@ if (dataPlace.dir !== defaultUserData) {
 }
 const proxyStateFile = () => path.join(defaultUserData, 'proxy-state.json');
 const appEnvStateFile = () => path.join(defaultUserData, 'app-env.json');
+const flatpakStateFile = () => path.join(defaultUserData, 'flatpak-env.json');
 const discordLineFile = () => path.join(defaultUserData, 'discord-line.json');
 if (process.argv.includes(RESTORE_PROXY_ARG)) {
   restoreProxy({
@@ -122,7 +124,10 @@ if (process.argv.includes(RESTORE_PROXY_ARG)) {
     ready: () => app.whenReady().then(() => { try { if (app.dock) app.dock.hide(); } catch {} }),
     // Shroudly may already be running again (it starts at login too): its own
     // value is then left alone.
-    recoverOther: () => AppEnv.recoverSync({ stateFile: appEnvStateFile() }, { onlyIfDead: true }),
+    recoverOther: () => {
+      try { AppEnv.recoverSync({ stateFile: appEnvStateFile() }, { onlyIfDead: true }); } catch {}
+      FlatpakEnv.recoverSync({ stateFile: flatpakStateFile() }, { onlyIfDead: true });
+    },
     // Discord's line: left for a Shroudly that starts by itself at this login
     // with Discord app mode on (it was kept at the logoff for it); taken out
     // after a kill or a crash, and at a login Shroudly does not start at.
@@ -155,6 +160,10 @@ app.disableHardwareAcceleration();
 // settled once the log can take it.
 const settingsOpened = SettingsFile.open(Store, { dir: app.getPath('userData') });
 const store = settingsOpened.store;
+/* The country this computer is in, for the Protection screen's map, on or
+ * off (home-loc.js): looked at once the app is up, again on a new network
+ * or after a wake. */
+const homeLoc = new HomeLoc({ store });
 // The last way out (Tor) is off until the user allows it, on every system
 // and in every store edition (owner, 2026-11-23). Up to 2.6.89 the switch
 // showed on from the first start and Tor waited for a yes before carrying
@@ -218,7 +227,7 @@ let appEnv = null;
 // Flatpak programs are sandboxed and never see the session's environment, so
 // on Linux the program proxy reaches them only through a per-program override
 // (flatpak-env.js). Where there is no flatpak, this stays null.
-const flatpakEnv = FlatpakEnv.availableSync() ? new FlatpakEnv({ log: (l, m) => addLog(l, m) }) : null;
+const flatpakEnv = FlatpakEnv.availableSync() ? new FlatpakEnv({ stateFile: flatpakStateFile(), log: (l, m) => addLog(l, m), watch: (file) => { if (watchdogOpts) Watchdog.watch(watchdogOpts, 'env', file); } }) : null;
 /* Games and apps mode can be offered where either way of reaching programs
  * works: the session's environment (macOS, Windows) or Flatpak (Linux). */
 const appModeSupported = () => AppEnv.supported() || !!flatpakEnv;
@@ -351,15 +360,17 @@ function isAutoStartLaunch() {
 let lastBlockedNotice = 0;
 
 /* Count only while protected, and only if the user left it on. */
+function presenceWanted() { return store.get('shareOnlineCount', true) !== false && !!(engine && engine.active); }
 function syncPresence() {
   if (!presence) return;
-  const wanted = store.get('shareOnlineCount', true) !== false &&
-                 !!(engine && engine.active);
+  const wanted = presenceWanted();
   // The first ping waits for our own SOCKS rule: sent a moment earlier it
   // would be routed by the system's PAC file, and Chromium would start (and
   // keep) a proxy-resolver process just for that.
-  if (wanted && presence.stopped) ownProxyReady.then(() => { if (presence.stopped && engine && engine.active) presence.restart(); });
-  else if (!wanted && !presence.stopped) presence.leave();
+  if (wanted && presence.stopped) ownProxyReady.then(() => { if (presence.stopped && presenceWanted()) presence.restart(); });
+  // Switched off while protected: told through the engine. An engine that
+  // ended took that way with it: nothing is sent then.
+  else if (!wanted && !presence.stopped) { if (engine && engine.active) presence.leave(); else presence.halt(); }
 }
 
 /* A notification; clicking it opens the window. Shroudly never brings its
@@ -897,7 +908,7 @@ function windowLook() {
   let pick = 'system';
   try { pick = String((store.get('uiPrefs') || {}).shroudly_theme || 'system'); } catch {}
   const dark = pick === 'dark' || (pick !== 'light' && (() => { try { return !!nativeTheme.shouldUseDarkColors; } catch { return true; } })());
-  return dark ? { bg: '#070b16', symbol: '#9aa8c7' } : { bg: '#f3f6fb', symbol: '#46536b' };
+  return dark ? { bg: '#111727', symbol: '#9aa3b5' } : { bg: '#ffffff', symbol: '#46536b' };
 }
 function rebuildTrayMenu(active = trayActive) {
   trayActive = active;
@@ -1048,6 +1059,9 @@ function syncOwnProxy() {
 
 function broadcastStatus(active) {
   syncOwnProxy();
+  // The live count goes through the engine or not at all: it ends with an
+  // engine that ended by itself (an antivirus, a crash) too.
+  syncPresence();
   if (active) scheduleSiteListCheck(20000);
   rebuildTrayMenu(active);
   toWindow('dpi:status-changed', active);
@@ -1187,13 +1201,12 @@ async function createWindow({ show = true, minimised = false, quiet = false } = 
   if (show) await setDockIcon(true);
   // Never taller than the screen it opens on (launch.js, windowHeights).
   const { screen } = require('electron');
-  const workHeight = () => { try { return screen.getPrimaryDisplay().workAreaSize.height; } catch { return 0; } };
-  const fit = Launch.windowHeights(workHeight());
+  const work = (() => { try { return screen.getPrimaryDisplay().workAreaSize; } catch { return null; } })();
+  const fit = Launch.windowSize(work, store.get('windowSize', null));
   const look = windowLook();
   const win = new BrowserWindow({
-    width: 460, height: fit.height,
-    minWidth: 360, minHeight: fit.minHeight,
-    maxWidth: 720, maxHeight: 1100,
+    width: fit.width, height: fit.height,
+    minWidth: fit.minWidth, minHeight: fit.minHeight,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -1273,6 +1286,20 @@ async function createWindow({ show = true, minimised = false, quiet = false } = 
     try { win.setMinimumSize(360, Launch.windowHeights(screen.getDisplayMatching(win.getBounds()).workAreaSize.height).minHeight); } catch {}
   };
   win.on('moved', refit);
+  // The size the user gives it is the size it opens at next time; not what
+  // maximising or minimising makes of it.
+  let sizeTimer = null;
+  win.on('resize', () => {
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      if (win.isDestroyed() || win.isMinimized() || win.isMaximized() || win.isFullScreen() || !win.isVisible()) return;
+      const [width, height] = win.innerSize ? win.innerSize() : win.getSize();
+      const was = store.get('windowSize', null) || fit;
+      // Off by a pixel or two is the system's rounding, not the user.
+      if (width >= 360 && height > 0 && (Math.abs(width - was.width) > 2 || Math.abs(height - was.height) > 2)) store.set('windowSize', { width: Math.round(width), height: Math.round(height) });
+    }, 600);
+  });
+  win.once('closed', () => clearTimeout(sizeTimer));
   screen.on('display-metrics-changed', refit);
   win.once('closed', () => screen.removeListener('display-metrics-changed', refit));
 
@@ -1429,10 +1456,24 @@ function rememberAdvanced(on) {
  * (advanced-protection.js comeBack). */
 function advancedAtLaunch(r) {
   if (!r || r.success === false || store.get('advancedAtLaunch', false) !== true) return;
+  advancedAtLaunchDue = false;
   if (!advanced || advanced.active || !advanced.available()) return;
   addLog('info', 'Advanced mode starts with Shroudly (Settings)');
   advancedProtection.resume = true;
   advancedProtection.started().catch(() => {});
+}
+// Protection left off at launch (or its start there failed): Advanced mode
+// comes on with the user's first Start of this session instead. People with
+// "Start Advanced mode with Shroudly" on found it off after Start and turned
+// it on by hand every time (#171).
+let advancedAtLaunchDue = true;
+function advancedWithFirstStart() {
+  const due = advancedAtLaunchDue;
+  advancedAtLaunchDue = false;
+  if (!due || store.get('advancedAtLaunch', false) !== true) return;
+  if (!advanced || advanced.active || !advanced.available()) return;
+  addLog('info', 'Advanced mode starts with protection (Settings: Start Advanced mode with Shroudly)');
+  advancedProtection.resume = true;
 }
 
 /* The last start, by the user or by itself, failed (not an antivirus's
@@ -1453,8 +1494,7 @@ async function safeStart({ user = false } = {}) {
     // start (at sign-in too) said what the tray icon and the window show.
     const routed = !notRouting();
     if (!routed) { notify('Shroudly', tr().notifyStartedNotRouted); reportFault(); }
-    syncPresence();
-    if (user) advancedProtection.started().catch(() => {});
+    if (user) { advancedWithFirstStart(); advancedProtection.started().catch(() => {}); }
     // Whether this network blocks what the installed apps need, before they
     // are opened (autopilot.js); soon: a Roblox installer a script started at
     // login waits for this verdict. And whether Microsoft Store apps can
@@ -1496,10 +1536,10 @@ async function safeStop({ user = false } = {}) {
     // off. (A crash or quit already stops both; this is the user's Stop.)
     // A start on protection's behalf still waiting for its prompt is
     // stopped when it comes up (advanced-protection.js).
-    await advancedProtection.stopped({ user });
+    // Out of the live count meanwhile, while the protected way is there.
+    await Promise.all([advancedProtection.stopped({ user }), presence && !presence.stopped ? presence.leave(700) : null]);
     await engine.stop({ user });
     broadcastStatus(false);
-    syncPresence();
     return { success: true };
   } catch (e) {
     addLog('error', `Stop failed: ${e.message}`);
@@ -1621,6 +1661,7 @@ function setAppMenu() {
 if (process.env.SHROUDLY_E2E === '1') app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 
 app.whenReady().then(async () => {
+  homeLoc.start();
   setAppMenu();
   // Before anything reads the settings: a damaged file, a new install, and
   // protection from a version that let Auto mode decide (settings-file.js).
@@ -2037,6 +2078,7 @@ app.whenReady().then(async () => {
     // so they go even when the state file did not survive (a profile reset,
     // a disk image taken while Shroudly ran).
     try { if (AppEnv.recoverSync({ stateFile: appEnvStateFile() })) addLog('info', 'Games and apps: a setting left by an earlier run was removed'); } catch {}
+    try { if (flatpakEnv && FlatpakEnv.recoverSync({ stateFile: flatpakStateFile() }).length) addLog('info', 'Games and apps: a setting left by an earlier run was removed'); } catch {}
   }
 
   /* The live counter is the one thing Shroudly sends on its own, and whoever
@@ -2051,6 +2093,10 @@ app.whenReady().then(async () => {
    * having; it is not worth more than the safety of the people it counts. */
   presence = new Presence({
     onCount: (n) => toWindow('presence:count', n),
+    where: () => homeLoc.known(),
+    may: presenceWanted,
+    // Not through the user's own server: its city is not the user's.
+    onPlace: (p) => { if (engine && engine.isActive() && !engine._upstreamFile) homeLoc.foundPlace(p); },
   });
   syncPresence();
 
@@ -2155,6 +2201,7 @@ app.whenReady().then(() => { powerMonitor.on('shutdown', restoreForSessionEnd); 
  * back. Said once in the log. */
 let lastWakeLog = 0;
 function onWake(why) {
+  homeLoc.start();
   try { if (engine) engine.doh.resumed(); } catch {}
   try { if (autopilot) autopilot.resumed(); } catch {}
   try { robloxWatch.resumed(); } catch {}
@@ -2266,10 +2313,8 @@ ipcMain.on('uiPrefs:set', (_e, m) => {
   if (!(key in now) && Object.keys(now).length >= UI_PREFS_MAX) return;
   store.set('uiPrefs', { ...now, [key]: value });
 });
-ipcMain.on('window:close', () => {
-  if (!windowAlive()) return;
-  if (canLeave()) { sentAway.add(mainWindow); mainWindow.hide(); } else mainWindow.minimize();
-});
+// The X the window draws itself: the same as the system's (win.on('close')).
+ipcMain.on('window:close', () => { if (windowAlive()) mainWindow.close(); });
 // Quit from the window itself, for desktops that show no tray icon.
 ipcMain.on('app:quit', () => { app.isQuitting = true; shutdownAndQuit(); });
 /* The interface reports use (throttled) and when it is listening. */
@@ -2423,6 +2468,15 @@ ipcMain.handle('dpi:status', () => ({
   opened: (engine && engine.isActive() && engine.bypassCount) || 0,
   lastOpened: (engine && engine.isActive() && engine.lastBypass) || null,
   net: (engine && engine.isActive() && engine.netInfo) || null,
+  // Where this computer is, protection on or off (home-loc.js); the engine's
+  // own look through itself counts too (not through the user's server).
+  homeLoc: (() => {
+    const n = engine && engine.isActive() && engine.netInfo;
+    if (n && n.loc && !engine._upstreamFile) homeLoc.found(n.loc);
+    return homeLoc.known();
+  })(),
+  // ...and the city there, once known, for the dot on the map.
+  homePlace: homeLoc.place(),
   modes: modesShown(),
 }));
 /* The modes the Protection screen lists: each one this computer can have,
@@ -2437,7 +2491,8 @@ function modesShown() {
     try { adv = !!(advanced && advanced.available()); } catch {}
     modesKnown = { at: Date.now(), discord, advanced: adv };
   }
-  const list = [];
+  // Ad blocking is on every computer: the first of the quick switches.
+  const list = [{ id: 'ads', on: store.get('adBlock') === true }];
   if (appModeSupported()) list.push({ id: 'apps', on: store.get('appMode') === true });
   if (modesKnown.advanced || (advanced && advanced.active)) list.push({ id: 'advanced', on: !!(advanced && advanced.active) });
   if (modesKnown.discord || store.get('discordMode') === true) list.push({ id: 'discord', on: store.get('discordMode') === true });
@@ -2553,6 +2608,7 @@ ipcMain.handle('ui:titlebar', (_e, c) => {
 
 ipcMain.handle('presence:get', () => (presence ? presence.online : null));
 ipcMain.handle('presence:refresh', () => (presence ? presence.refresh() : null));
+ipcMain.handle('presence:map', () => (presence ? presence.crowd() : null));
 
 /* ── Discord app mode ────────────────────────────────────────────────────── */
 /* What the window shows about it: whether a restart of Discord is still needed
@@ -3166,6 +3222,10 @@ async function applyAppModeNow(on) {
     return { success: true };
   }
   try { r = appEnv.applySync(AppProxy.proxyUrl(port)); setAt = Date.now(); } catch (e) {
+    // Part of it may be written already, pointing programs at a proxy that is
+    // stopped here: taken out. Not when Windows did not answer (nothing was
+    // written, and what is there could not be read).
+    if (!e || e.code !== 'EAGAIN') { try { appEnv.clearSync(); } catch {} }
     appProxy.stop();
     appState.failed = true;
     // Windows did not answer: not for good, so it is tried again by itself.
@@ -3352,6 +3412,7 @@ setInterval(() => {
   if (now !== networkPrint) rawWatch.networkChanged();
   if (now !== networkPrint && aroundWatch) aroundWatch.networkChanged();
   if (now !== networkPrint) reachTold.clear();
+  if (now !== networkPrint) homeLoc.start();
   // Protection that could not start may well start on the new network.
   if (now !== networkPrint && keeper) keeper.poke().catch(() => {});
   // IPv6 came or went: whether the PAC sends IPv6 addresses to the engine
@@ -4133,6 +4194,8 @@ ipcMain.handle('settings:set', (e, key, value) => {
   if (key === 'showTrayIcon') setTrayIcon(value !== false);
   if (key === 'logo') applyLogo();
   if (key === 'autoUpdate' && updater) updater.autoChanged();
+  // "Count me in the live total" holds from this moment, not from the next start.
+  if (key === 'shareOnlineCount') syncPresence();
   if (key === 'autoStart') {
     const ok = setAutoStart(value);
     if (!ok) { store.set('autoStart', false); return { success: false, error: 'Could not set auto-start' }; }
@@ -4160,7 +4223,8 @@ ipcMain.handle('datadir:set', (e, target) => {
   }
   if (r.same) return r;
   addLog('info', `Data folder: everything copied to "${r.dir}"; Shroudly restarts from there (the old folder is left as it was)`);
-  setTimeout(() => { app.relaunch(); app.quit(); }, 300);
+  // Without --autostart and the like: the window comes back, as the user left it.
+  setTimeout(() => { app.relaunch({ args: Launch.relaunchArgs(process.argv) }); shutdownAndQuit(); }, 300);
   return r;
 });
 
@@ -4185,8 +4249,19 @@ ipcMain.handle('conns:list', async () => {
   const rows = engine ? await engine.connsList() : [];
   let own = null;
   try { const p = OwnServer.parseLink(store.get('ownServer')); if (p.ok) own = p.host; } catch {}
+  // The technique each site was opened with (the Routes page), from what
+  // the engine learned: for the name itself or a name it is under.
+  let learned = null;
+  try { learned = engine ? new Map(engine._learned().map(([h, v]) => [h, v && v.s])) : null; } catch {}
+  const techniqueOf = (host) => {
+    for (let h = String(host || ''); h && learned; h = h.includes('.') ? h.slice(h.indexOf('.') + 1) : '') {
+      const s = learned.get(h);
+      if (s) return String(s);
+    }
+    return '';
+  };
   return {
-    rows: rows.map((r) => ({ ...r, system: SystemHosts.isSystemHost(r.host, [own]) })),
+    rows: rows.map((r) => ({ ...r, system: SystemHosts.isSystemHost(r.host, [own]), technique: r.route === 'technique' ? techniqueOf(r.host) : '' })),
     blocked: store.get('userBlocked', []),
     torSites: store.get('torSites', []),
     // "Apps always through Tor": the ones picked, and the list to pick from.
@@ -4296,7 +4371,6 @@ ipcMain.handle('update:check', () => (updater ? updater.check(true) : null));
 ipcMain.handle('update:download', () => updater && updater.download());
 ipcMain.handle('update:install', () => updater && updater.install());
 ipcMain.handle('update:postpone', () => updater && updater.postpone());
-ipcMain.handle('update:moveToApplications', () => updater && updater.moveToApplications());
 
 /* Repair, and Reset all settings (Settings → Application, issue #46;
  * repair.js). */

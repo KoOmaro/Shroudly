@@ -25,6 +25,7 @@ enum OnlineCount {
     static let host = "shroudly.codeshare.me"
     static let ping = "/v1/ping"
     static let leave = "/v1/leave"
+    static let map = "/v1/map"
     static let minInterval: TimeInterval = 30
     static let maxInterval: TimeInterval = 900
     static let retry: TimeInterval = 30
@@ -32,6 +33,8 @@ enum OnlineCount {
     static let pingTimeout: TimeInterval = 10
     static let leaveTimeout: TimeInterval = 1.5
     static let maxBody = 4096
+    // The map's answer: every city with someone in it (2000 at most).
+    static let maxMap = 262_144
     // The desktop's Electron (package.json) and its Chromium (OnlineCount.kt).
     static let electron = "43.8.1"
     static let chrome = "150.0.7871.250"
@@ -42,7 +45,46 @@ enum OnlineCount {
     }
 
     /* Exactly what the desktop sends: JSON.stringify({ id }). */
-    static func body(_ id: String) -> String { "{\"id\":\"\(id)\"}" }
+    /* The desktop's JSON.stringify({ id }), or with the country for the map
+     * (2.7.16) JSON.stringify({ id, cc }): two capital letters or nothing. */
+    static func body(_ id: String, cc: String? = nil) -> String {
+        if let cc, cc.count == 2, cc.allSatisfy({ ("A"..."Z").contains($0) }) { return "{\"id\":\"\(id)\",\"cc\":\"\(cc)\"}" }
+        return "{\"id\":\"\(id)\"}"
+    }
+    /* Where the app last saw this network to be (NetworkWatch), for the map. */
+    static let countryKey = "onlineCountry"
+    static func country(_ d: UserDefaults = AppGroup.defaults) -> String? { d.string(forKey: countryKey) }
+
+    /* This device's own city, for the dot on its own map: the one the server
+     * saw the ping come from ("place": Cloudflare's, given only when it is in
+     * the country the ping named). Kept on the device (the app group), so
+     * that the map has it from the start, protection on or off. */
+    struct Place: Equatable {
+        let cc: String
+        let city: String
+        let lat: Double
+        let lon: Double
+
+        init?(cc: String?, city: String?, lat: Double?, lon: Double?) {
+            guard let cc, cc.count == 2, cc.allSatisfy({ ("A"..."Z").contains($0) }), let city, !city.isEmpty, city.count <= 60,
+                  let lat, let lon, abs(lat) <= 90, abs(lon) <= 180 else { return nil }
+            self.cc = cc; self.city = city; self.lat = lat; self.lon = lon
+        }
+        init?(_ o: [String: Any]?) {
+            self.init(cc: o?["cc"] as? String, city: o?["city"] as? String, lat: (o?["lat"] as? NSNumber)?.doubleValue, lon: (o?["lon"] as? NSNumber)?.doubleValue)
+        }
+        var dictionary: [String: Any] { ["cc": cc, "city": city, "lat": lat, "lon": lon] }
+    }
+    static let placeKey = "mapPlace"
+    static func place(in answer: String, cc: String?) -> Place? {
+        guard let o = try? JSONSerialization.jsonObject(with: Data(answer.utf8)) as? [String: Any],
+              let p = Place(o["place"] as? [String: Any]), p.cc == cc else { return nil }
+        return p
+    }
+    static func place(_ d: UserDefaults = AppGroup.defaults) -> Place? { Place(d.dictionary(forKey: placeKey)) }
+    static func keep(_ p: Place, _ d: UserDefaults = AppGroup.defaults) {
+        if place(d) != p { d.set(p.dictionary, forKey: placeKey) }
+    }
 
     /* How many are online, as the server's answer says ({"online": n}). */
     static func online(in answer: String) -> Int? {
