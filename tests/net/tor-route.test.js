@@ -194,10 +194,33 @@ function fakeSpawn(runs) {
     t.ok(A('C:\\Users\\umut\\AppData\\Roaming\\shroudly', 'win32') === 'C:\\Users\\umut\\AppData\\Roaming\\shroudly' && A('/home/владимир/.config/shroudly', 'linux') === '/home/владимир/.config/shroudly',
       'an ASCII folder, or any folder off Windows: itself');
     t.ok(A(ru, 'win32', { short: () => 'C:\\Users\\D0B2~1\\AppData\\Roaming\\shroudly' }) === 'C:\\Users\\D0B2~1\\AppData\\Roaming\\shroudly', 'Windows, a Cyrillic user folder: its short name');
-    const pd = A(ru, 'win32', { short: () => ru, programData: 'C:\\ProgramData' });
-    t.ok(/^C:\\ProgramData\\Shroudly\\tor-[0-9a-f]{12}$/.test(pd) && pd === A(ru, 'win32', { short: () => { throw new Error('no 8.3'); }, programData: 'C:\\ProgramData' }),
-      `no short name: a folder of its own under ProgramData, the same each time (${pd})`);
-    t.ok(A('C:\\Users\\Şükrü\\AppData\\Roaming\\shroudly', 'win32', { short: () => null, programData: 'C:\\ProgramData' }).startsWith('C:\\ProgramData\\Shroudly\\tor-'), 'a Turkish name too');
+    // Under ProgramData, where every user of the computer may make folders.
+    const pdir = fs.mkdtempSync(path.join(os.tmpdir(), 'shroudly-pd-'));
+    const mine = path.join(pdir, 'Şükrü');
+    const locked = [];
+    const own = (dir, base) => TorRoute.ownDir(dir, base, { restrict: (at) => { if (fs.readdirSync(at).length) throw new Error('not empty'); locked.push(at); } });
+    const o = { short: () => { throw new Error('no 8.3'); }, programData: pdir, own };
+    const pd = A(mine, 'win32', o);
+    t.ok(/^shroudly-tor-[0-9a-f]{32}$/.test(path.basename(pd)) && path.dirname(pd) === pdir && locked.length === 1 && locked[0] === pd && fs.statSync(pd).isDirectory(),
+      `no short name: a new folder under ProgramData, its name not to be guessed, this user's alone (${path.basename(pd)})`);
+    t.ok(A(mine, 'win32', { ...o, short: () => null }) === pd && locked.length === 1, 'the same one the next time');
+    fs.rmSync(pd, { recursive: true });
+    fs.mkdirSync(pd);
+    const second = A(mine, 'win32', o);
+    t.ok(second !== pd && locked.length === 2, 'a folder someone else made in its place: not used, a new one');
+    const bad = (dir, base) => TorRoute.ownDir(dir, base, { restrict: () => { throw new Error('icacls refused'); } });
+    const n0 = fs.readdirSync(pdir).length;
+    t.ok(A(path.join(pdir, 'Ümit'), 'win32', { ...o, own: bad }) === path.join(pdir, 'Ümit') && fs.readdirSync(pdir).length === n0, 'one that cannot be kept to this user: none at all, and nothing left behind');
+    const full = (dir, base) => TorRoute.ownDir(dir, base, { restrict: (at) => fs.writeFileSync(path.join(at, 'torrc'), 'x') });
+    t.ok(A(path.join(pdir, 'Ümit'), 'win32', { ...o, own: full }) === path.join(pdir, 'Ümit'), '…nor one something was put in meanwhile');
+    if (process.platform === 'win32') {
+      const real = TorRoute.ownDir(mine + '2', pdir);
+      const acl = require('child_process').execFileSync('icacls.exe', [real], { encoding: 'latin1' });
+      const lines = acl.split(/\r?\n/).filter((l) => /:\(/.test(l));
+      fs.writeFileSync(path.join(real, 'torrc'), 'x');
+      t.ok(lines.length === 3 && lines.every((l) => /\(OI\)\(CI\)\(F\)/.test(l) && !/\(I\)/.test(l)) && fs.existsSync(path.join(real, 'torrc')), `on Windows itself: three may use it, nothing inherited, and this user writes there (${lines.length})`);
+    }
+    fs.rmSync(pdir, { recursive: true, force: true });
   }
 
   {
@@ -241,7 +264,8 @@ function fakeSpawn(runs) {
     t.ok(P('webtunnel [2001:db8::1]:443 FFFF url=https://other.example/x', pins) === 'webtunnel [2001:db8::1]:443 FFFF url=https://other.example/x', 'a name not looked up: as before');
     t.ok(P('obfs4 203.0.113.1:443 AAAA cert=x', pins) === 'obfs4 203.0.113.1:443 AAAA cert=x' && P('webtunnel [2001:db8::1]:443 F url=https://198.51.100.1/x', pins).indexOf('addr=') < 0, 'other transports, and a url by address: untouched');
     const A = TorRoute.publicAddr;
-    t.ok(!A('10.10.34.35') && !A('127.0.0.1') && !A('192.168.1.1') && !A('198.18.0.2') && !A('2001:db8::1') && !A('fe80::1') && A('198.51.100.9') && A('2001:4860::1'), 'only addresses on the internet are dialled');
+    t.ok(!A('10.10.34.35') && !A('127.0.0.1') && !A('192.168.1.1') && !A('198.18.0.2') && !A('2001:db8::1') && !A('fe80::1') && A('198.51.100.9') && A('2001:4860::1')
+      && !A('::ffff:10.10.34.35') && !A('0:0:0:0:0:0:0:1') && !A('::ffff:127.0.0.1') && !A('64:ff9b::7f00:1') && A('64:ff9b::c633:6409'), 'only addresses on the internet are dialled, however they are written');
 
     // In the route: looked up while Snowflake is tried, given to the next stage.
     const pruns = []; const plogs = []; const asked = [];

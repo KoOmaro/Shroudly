@@ -230,6 +230,11 @@
     <string name="mapAria">地図: 現在地は{country}</string>
     <string name="mapAriaWorld">世界地図</string>
     <string name="modeAds">広告</string>
+    <string name="modeOffAds">広告ブロックをオフにしました</string>
+    <string name="modeOffTor">Tor をオフにしました</string>
+    <string name="modeOnAds">広告ブロックをオンにしました\nブラウザーだけでなく、すべてのアプリで広告とトラッカーをブロックします。</string>
+    <string name="modeOnTor">Tor をオンにしました\nほかのどの方法でも開けないサイトにだけ使います。ほかの方法より遅くなります。</string>
+    <string name="modeWaits">保護を開始すると働きます。</string>
     <string name="nationalOnlyBody">世界のほかの地域との接続が切断されています。国内のサイトはまだ開けます。アプリや VPN でもこれは回避できません。接続が戻れば Shroudly は自動で続けます。</string>
     <string name="nationalOnlyHelp">まだ役立つこと</string>
     <string name="nationalOnlyTitle">この国のネットワークしか使えません</string>
@@ -390,6 +395,9 @@
     <string name="themeDark">ダーク</string>
     <string name="themeLight">ライト</string>
     <string name="themeSystem">システムに合わせる</string>
+    <string name="torAnyApp">この端末のほかのアプリ</string>
+    <string name="torAnyAppNone">選択なし</string>
+    <string name="torAnyAppNote">Tor の起動中、アプリはいつもの経路を通ります。通話とゲームは常にいつもの経路です。</string>
     <string name="torAskCard">このネットワークでは、どの手法でも {host} を開けませんでした。Shroudly は Tor ネットワーク経由で開けます。かなり遅く（ページや動画の読み込みが遅くなります）、captcha を求めるサイトもあります。回答は保存され、設定で変更できます。</string>
     <string name="torAskNo">いいえ</string>
     <string name="torAskNotice">このネットワークでは、どの手法でも {host} を開けませんでした。Shroudly は最後の手段である Tor ネットワーク経由で開けますが、かなり遅くなります。許可するか断るには Shroudly を開いてください。</string>
@@ -426,7 +434,7 @@
     <string name="upload">アップロード</string>
     <string name="uptime">稼働時間</string>
     <string name="versionLabel">バージョン {version}</string>
-    <string name="whatsNewAndroid">修正: ゲームへの参加時に、読み込み画面のまま進まないことがありました。\n修正: 長時間オンのままにすると、保護がひとりでに終わることがありました。\n更新、新機能、お知らせが画面中央のボックスに表示されるようになりました。ボタンはどの言語でも常に見えます。\n「ログをコピー」がログのページの一番上に移り、サポートに必要な情報をすべてコピーします。\n地図を動かす間は、見えている国だけを描きます。性能の低いスマートフォンやテレビでも軽くなりました。\n使えなくなったバージョンはその旨を表示し、更新するまでオフのままになります。設定は残ります。</string>
+    <string name="whatsNewAndroid">お使いの端末のどのアプリでも、常に Tor を通せるようになりました（Android 10 以降）。「常に Tor を通すアプリ」で選んでください（設定）。\nよく知られたサイトは、サイト一覧、ログ、フォローのページで、文字の代わりに本物のロゴで表示されるようになりました。\n保護画面のクイックスイッチは、オンやオフにしたときに何をするものかを伝えるようになりました。</string>
     <string name="whatsNewOk">OK</string>
     <string name="whatsNewTitle">{version} の新機能</string>
     <string name="youAreIn">現在地</string>

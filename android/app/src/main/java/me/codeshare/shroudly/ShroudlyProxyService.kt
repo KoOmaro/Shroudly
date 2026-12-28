@@ -125,7 +125,7 @@ class ShroudlyProxyService : Service() {
                 val what = intent.getStringExtra("what") ?: "CONNS"
                 if (Conns.COMMAND.matches(what)) work.execute { if (active) engine?.send(what) }
                 // Tor just became ready (TorRoute): the Tor list again (see the VPN service).
-                else if (what == Conns.TOR_AGAIN) work.execute { if (active) Conns.torEntries(this).takeIf { it.isNotEmpty() }?.let { t -> engine?.send(t.joinToString("\n") { "TOR $it" }) } }
+                else if (what == Conns.TOR_AGAIN) work.execute { if (active) Conns.torAgain(this).takeIf { it.isNotEmpty() }?.let { engine?.send(it.joinToString("\n")) } }
                 if (!active && Protection.state == Protection.State.OFF) stopSelf()
                 return if (active) START_STICKY else START_NOT_STICKY
             }
@@ -326,6 +326,8 @@ class ShroudlyProxyService : Service() {
                 Saver.shared.put(getSharedPreferences("engine", Context.MODE_PRIVATE), "learned", learned.encode())
             }
             is EngineEvent.UdpFull -> log(ev.line)
+            is EngineEvent.UdpMute -> ShroudlyVpnService.logSite(ev.line)
+            is EngineEvent.UdpAsk -> ShroudlyVpnService.logSite(ev.line)
             is EngineEvent.FallbackSkip -> if (ev.host.isNotEmpty()) ShroudlyVpnService.logSite(ev.line)
             is EngineEvent.Stats -> {
                 // Carried traffic: a day protection worked (Usage), once a session.

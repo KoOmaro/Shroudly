@@ -1,7 +1,9 @@
 {
   "v": 1,
-  "serial": 1,
-  "issued": "2026-11-16T20:00:00Z",
+  "serial": 3,
+  "issued": "2026-12-27T17:45:00Z",
   "set": {},
-  "rules": []
+  "rules": [
+    { "when": { "platform": ["windows", "macos", "linux"], "appMin": "2.7.0", "appMax": "2.7.21" }, "set": { "updateBelow": "2.7.22" } }
+  ]
 }

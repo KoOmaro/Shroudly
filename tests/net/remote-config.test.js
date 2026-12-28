@@ -68,6 +68,21 @@ const t = suite('remote-config');
   const again = new R.RemoteConfig({ store, publicKey: pub, ctx: () => ({}), fetchText: async () => { throw new Error('offline'); } });
   t.ok(again.serial() === 2 && again.settings().quicOff === false, 'what was taken is there again at the next start, offline too');
 
+  // Left on past a file's own end: over from then on, but its number counts.
+  let at = Date.parse('2026-12-01T00:00:00Z');
+  const kept3 = new Map();
+  const ends = file({ serial: 5, expires: '2026-12-02T00:00:00Z', set: { quicOff: true } });
+  let gives = ends;
+  const e = new R.RemoteConfig({ store: { get: (x) => kept3.get(x), set: (x, v) => kept3.set(x, v) }, publicKey: pub, ctx: () => ({}), now: () => at,
+    fetchText: async (u) => (u.endsWith('.sig') ? sign(gives) : gives) });
+  await e.refresh({ force: true });
+  const during = e.settings().quicOff;
+  at += 2 * 86400e3;
+  gives = file({ serial: 4, set: { quicOff: true } });
+  await e.refresh({ force: true });
+  t.ok(during === true && e.settings().quicOff === undefined && e.serial() === 5,
+    'a file that runs out while the app is left on is not used any more; an older one does not come back in its place');
+
   // Each source in turn: an HTTP 200 alone does not end the check.
   let clock = 1e12;
   const kept2 = new Map();
@@ -113,6 +128,19 @@ const t = suite('remote-config');
   // The repository's file: understood and signed with the apps' key.
   const text = fs.readFileSync(path.join(ROOT, 'remote.json'), 'utf8');
   t.ok(R.parse(text) && R.verify(text, fs.readFileSync(path.join(ROOT, 'remote.json.sig'), 'utf8')), 'remote.json on main is signed with the key the apps carry');
+
+  // The tool that signs it knows every key the apps read, and says when one
+  // would do nothing.
+  {
+    const S = require(path.join(ROOT, 'scripts', 'sign-remote.js'));
+    const src = fs.readFileSync(path.join(ROOT, 'electron', 'remote-config.js'), 'utf8');
+    const keys = [...src.slice(src.indexOf('Keys (each'), src.indexOf("*/")).matchAll(/^ \*   ([a-zA-Z]+) +(?:\[|bool|\{|")/gm)].map((m) => m[1]);
+    t.ok(keys.length === 9 && keys.every((k) => S.KNOWN.has(k)) && S.KNOWN.size === keys.length, `sign-remote.js knows every key of remote-config.js (${keys.join(', ')})`);
+    const w = (set) => S.problem({ v: 1, serial: 2, rules: [{ set }] });
+    t.ok(w({ updateBelow: '2.7.21' }) === null && w({ notice: { id: 'a', text: { en: 'x' }, link: 'https://shroudly.codeshare.me/' } }) === null && w({ advancedTlsRec: false }) === null, 'it signs updateBelow, a notice and advancedTlsRec');
+    t.ok(w({ updateBelow: '2.7' }) && w({ updatebelow: '2.7.21' }) && w({ notice: { id: 'a b', text: { en: 'x' } } }) && w({ notice: { id: 'a', text: { en: 'x' }, link: 'http://x.example/' } }) && w({ engineArgs: ['--port', '1'] }),
+      'and refuses what the apps would not take');
+  }
 
   // The phones carry the same public key and the same allow-list.
   const kt = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'me', 'codeshare', 'shroudly', 'RemoteConfig.kt'), 'utf8');

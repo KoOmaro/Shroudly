@@ -195,7 +195,8 @@ static void usage(void) {
     "  --no-udp-fake         Advanced: no decoys for Discord voice UDP\n"
     "  --dns-gate <port>     Advanced: answer other programs' DNS from the\n"
     "                        encrypted-DNS forwarder on 127.0.0.1:<port>\n"
-    "  --tlsrec <0|1>        Advanced: split the ClientHello's TLS record (#48)\n"
+    "  --tlsrec <0|1|2>      Advanced: split the ClientHello's TLS record (#48): 1 for the names\n"
+    "                        that need it, 2 for every one\n"
     "  --keep-driver <0|1>   Advanced, Windows: leave the WinDivert driver loaded\n"
     "                        at stop (another program uses it; default: unload)\n"
     "  --router              Advanced, Linux: also the traffic this machine forwards\n"
@@ -266,13 +267,13 @@ int engine_main(int argc, char **argv, FILE *in, FILE *out, int embedded) {
     else if (!strcmp(argv[i], "--no-quic-block")) g_quic_block = 0;
     else if (!strcmp(argv[i], "--no-udp-fake")) g_udp_fake = 0;
     else if (!strcmp(argv[i], "--dns-gate") && i+1<argc) g_dns_gate = atoi(argv[++i]);
-    else if (!strcmp(argv[i], "--tlsrec") && i+1<argc) g_tlsrec = atoi(argv[++i]) ? 1 : 0;
+    else if (!strcmp(argv[i], "--tlsrec") && i+1<argc) { int v = atoi(argv[++i]); g_tlsrec = v <= 0 ? 0 : v == 1 ? 1 : 2; }
     else if (!strcmp(argv[i], "--keep-driver") && i+1<argc) g_keep_driver = atoi(argv[++i]) ? 1 : 0;
     else if (!strcmp(argv[i], "--router")) g_router = 1;
 #if defined(SHROUDLY_RAW)
     else if (!strcmp(argv[i], "--drop-rst") && i+1<argc) g_drop_rst = atoi(argv[++i]) ? 1 : 0;
     else if (!strcmp(argv[i], "--autottl") && i+1<argc) g_autottl = atoi(argv[++i]) ? 1 : 0;
-    else if (!strcmp(argv[i], "--seqovl") && i+1<argc) g_seqovl = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--seqovl") && i+1<argc) { int v = atoi(argv[++i]); g_seqovl = v < 0 ? 0 : v > 1460 ? 1460 : v; }
     else if (!strcmp(argv[i], "--split") && i+1<argc) g_split = parse_split_mode(argv[++i]);
     else if (!strcmp(argv[i], "--desync-mode") && i+1<argc) g_desync_mode = parse_desync_mode(argv[++i]);
     else if (!strcmp(argv[i], "--seqovl-pattern") && i+1<argc) g_seqovl_pat = (int)strtol(argv[++i], NULL, 16) & 0xff;
@@ -408,9 +409,16 @@ int engine_main(int argc, char **argv, FILE *in, FILE *out, int embedded) {
 #ifndef _WIN32
   /* Inside another program the signals are that program's own. */
   if (!embedded) {
-    signal(SIGINT, on_signal);
-    signal(SIGTERM, on_signal);
-    signal(SIGHUP, on_signal);
+    /* Not signal(): it has the read of stdin below go on after the signal,
+     * and an engine whose stdin stays open (a router's service, a terminal)
+     * was only gone once it was killed. */
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = on_signal;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGHUP, &sa, NULL);
   }
 #endif
 
@@ -477,6 +485,14 @@ int engine_main(int argc, char **argv, FILE *in, FILE *out, int embedded) {
       if (ended >= 0) engine_printf("{\"type\":\"tor_site\",\"ok\":1,\"ended\":%d}\n", ended);
     }
     else if (!strncmp(line, "UNTOR ", 6)) { conns_tor_del(line + 6); engine_fallback_drop(line + 6); }
+    /* A program sent through Tor whole, or no longer (appof.h). */
+    else if (!strcmp(line, "APPS")) conns_apps_emit();
+    else if (!strcmp(line, "APP-TOR-CLEAR")) appof_tor_clear();
+    else if (!strncmp(line, "APP-SELF ", 9)) appof_self(atol(line + 9));
+    else if (!strncmp(line, "APP-TOR ", 8)) {
+      if (appof_tor_add(line + 8) >= 0) engine_printf("{\"type\":\"app_tor\",\"ok\":1,\"ended\":%d}\n", conns_app_end(line + 8));
+    }
+    else if (!strncmp(line, "APP-UNTOR ", 10)) { if (appof_tor_del(line + 10) == 1) conns_app_end(line + 10); }
     else if (!strcmp(line, "ONLY-CLEAR")) conns_only_clear();
     else if (!strncmp(line, "ONLY-MODE ", 10)) conns_only_mode(line[10] == '1');
     else if (!strncmp(line, "ONLY ", 5)) conns_only_add(line + 5);

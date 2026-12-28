@@ -131,6 +131,11 @@
 "mapAriaWorld" = "Nexşeya cîhanê";
 "masOpen" = "App Store veke";
 "modeAds" = "Reklam";
+"modeOffAds" = "Astengkirina reklaman hat girtin";
+"modeOffTor" = "Tor hat girtin";
+"modeOnAds" = "Astengkirina reklaman hat vekirin\nReklam û şopîner ne tenê di gerokê de, di hemû sepanan de tên astengkirin.";
+"modeOnTor" = "Tor hat vekirin\nTenê ji bo malperên ku bi tu rêyeke din venabin tê bikaranîn. Ew ji rêyên din hêdîtir e.";
+"modeWaits" = "Dema tu parastinê dest pê bikî, dixebite.";
 "nationalOnlyBody" = "Girêdana bi cîhana mayî re qut bûye; malperên hundirê welat hîn vedibin. Tu sepan an VPN nikare vê derbas bike. Dema girêdan vegere, Shroudly bi xwe berdewam dike.";
 "nationalOnlyHelp" = "Hîn çi dikare alîkariyê bike";
 "nationalOnlyTitle" = "Tenê tora vî welatî dixebite";
@@ -301,7 +306,7 @@
 "upload" = "Barkirin";
 "uptime" = "Dema xebatê";
 "versionLabel" = "Guherto {version}";
-"whatsNewApple" = "Hat sererastkirin: lîstikek di dema tevlîbûnê de dikaribû li ser dîmendera barkirinê bimîne.\nŞerîta kesk an zer êdî serê karta rewşê heta kêlekan dadigire.\nNûvekirin, tiştên nû û daxuyanî êdî di qutiyekê de li nîvê ekranê tên; bişkok di her zimanî de her tim xuya ne.\nNexşe bi nermî diherike û pir kêmtir prosesorê diwestîne; gava tiştek nelive, hema hema qet.\n“Tomaran kopî bike” êdî li serê rûpela Tomar e û her tiştê ku ji bo alîkariya te hewce ye kopî dike.\nHat sererastkirin: piştî demeke dirêj vekirî, parastin dikaribû ji xwe biqede.\nGuhertoya ku êdî nayê bikaranîn vê dibêje û heta nûvekirinê girtî dimîne; mîhengên te tên parastin.";
+"whatsNewApple" = "Malperên naskirî niha li şûna tîpekê bi logoya xwe ya rastîn tên nîşandan: di lîsteya malperan, qeydan û rûpela şopandinê de.\nBişkokên bilez ên li ser dîmendera Parastinê niha dema tu wan vedikî an digirî dibêjin ku çi dikin.";
 "whatsNewMac" = "";
 "whatsNewOk" = "Baş e";
 "whatsNewTitle" = "Tiştên nû di {version} de";

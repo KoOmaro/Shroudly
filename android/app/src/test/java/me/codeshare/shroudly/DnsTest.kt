@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -117,6 +118,15 @@ class DnsTest {
         assertEquals("1282290", head.headers["content-length"])
     }
 
+    /* A length no body has: refused before any memory is asked for. */
+    @Test
+    fun refusesChunksPastTheLimit() {
+        for (size in listOf("7fffffff", "7ffffffe", "-2", "80000000", "10001")) {
+            val b = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n$size\r\nxx".toByteArray()
+            assertThrows(size, IOException::class.java) { Http1.read(ByteArrayInputStream(b), 65536) }
+        }
+    }
+
     @Test(expected = IOException::class)
     fun refusesHttp2Garbage() {
         Http1.read(ByteArrayInputStream("PRI * HTTP/2.0\r\n\r\n".toByteArray()))
@@ -125,5 +135,19 @@ class DnsTest {
     @Test(expected = IOException::class)
     fun refusesShortBodies() {
         Http1.read(ByteArrayInputStream("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc".toByteArray()))
+    }
+
+    /* An answer whose headers never end is not read on. */
+    @Test
+    fun headersHaveAnEnd() {
+        val many = "HTTP/1.1 200 OK\r\n" + (1..5000).joinToString("") { "X-$it: y\r\n" } + "Content-Length: 0\r\n\r\n"
+        val large = "HTTP/1.1 200 OK\r\n" + (1..20).joinToString("") { "X-$it: ${"y".repeat(8000)}\r\n" } + "\r\n"
+        for (t in listOf(many, large)) {
+            var said: Exception? = null
+            try { Http1.read(t.byteInputStream()) } catch (e: java.io.IOException) { said = e }
+            org.junit.Assert.assertTrue("$said", said?.message == "too many headers")
+        }
+        val usual = "HTTP/1.1 200 OK\r\n" + (1..60).joinToString("") { "X-$it: y\r\n" } + "Content-Length: 2\r\n\r\nok"
+        org.junit.Assert.assertEquals("ok", String(Http1.read(usual.byteInputStream()).body))
     }
 }

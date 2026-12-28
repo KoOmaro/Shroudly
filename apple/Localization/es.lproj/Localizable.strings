@@ -131,6 +131,11 @@
 "mapAriaWorld" = "Mapa del mundo";
 "masOpen" = "Abrir la App Store";
 "modeAds" = "Anuncios";
+"modeOffAds" = "Bloqueo de anuncios desactivado";
+"modeOffTor" = "Tor desactivado";
+"modeOnAds" = "Bloqueo de anuncios activado\nLos anuncios y rastreadores se bloquean en todas las apps, no solo en el navegador.";
+"modeOnTor" = "Tor activado\nSe usa solo para los sitios que no se abren de ninguna otra forma. Es más lento que las demás.";
+"modeWaits" = "Empezará a funcionar cuando inicies la protección.";
 "nationalOnlyBody" = "La conexión con el resto del mundo está cortada; los sitios del país todavía abren. Ninguna app ni VPN puede saltarse eso. Shroudly seguirá por sí mismo cuando vuelva.";
 "nationalOnlyHelp" = "Lo que todavía puede ayudar";
 "nationalOnlyTitle" = "Solo funciona la red de este país";
@@ -301,7 +306,7 @@
 "upload" = "Subida";
 "uptime" = "Tiempo activo";
 "versionLabel" = "Versión {version}";
-"whatsNewApple" = "Corregido: un juego podía quedarse en la pantalla de carga al entrar en una partida.\nLa franja verde o ámbar llena ahora la parte superior de la tarjeta de estado hasta los bordes.\nLas actualizaciones, novedades y avisos aparecen ahora en un recuadro en el centro de la pantalla, con los botones siempre a la vista en todos los idiomas.\nEl mapa se mueve con fluidez y exige mucho menos al procesador; cuando nada se mueve, casi nada.\n«Copiar registros» está ahora arriba en la página Registros y copia todo lo que necesitamos para ayudarte.\nCorregido: tras mucho tiempo encendida, la protección podía terminar sola.\nUna versión que ya no se puede usar lo dice y queda apagada hasta que se actualiza; tus ajustes se conservan.";
+"whatsNewApple" = "Los sitios conocidos se muestran ahora con su logotipo real en vez de una letra: en la lista de sitios, en los registros y en la página para seguirnos.\nLos interruptores rápidos de la pantalla Protección ahora dicen qué hacen al activarlos o desactivarlos.";
 "whatsNewMac" = "";
 "whatsNewOk" = "Entendido";
 "whatsNewTitle" = "Novedades de la {version}";

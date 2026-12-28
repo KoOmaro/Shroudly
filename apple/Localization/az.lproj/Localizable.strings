@@ -131,6 +131,11 @@
 "mapAriaWorld" = "Dünya xəritəsi";
 "masOpen" = "App Store-u aç";
 "modeAds" = "Reklamlar";
+"modeOffAds" = "Reklam bloklama bağlandı";
+"modeOffTor" = "Tor bağlandı";
+"modeOnAds" = "Reklam bloklama açıldı\nReklamlar və izləyicilər təkcə brauzerdə yox, bütün tətbiqlərdə bloklanır.";
+"modeOnTor" = "Tor açıldı\nYalnız başqa heç bir yolla açılmayan saytlar üçün istifadə olunur. Digər yollardan yavaşdır.";
+"modeWaits" = "Qorumanı başlatdıqda işləməyə başlayır.";
 "nationalOnlyBody" = "Dünyanın qalan hissəsi ilə bağlantı kəsilib; ölkə daxilindəki saytlar hələ açılır. Heç bir tətbiq və ya VPN bunu keçə bilməz. Bağlantı qayıdanda Shroudly özü davam edir.";
 "nationalOnlyHelp" = "Hələ nə kömək edə bilər";
 "nationalOnlyTitle" = "Yalnız bu ölkənin şəbəkəsi işləyir";
@@ -301,7 +306,7 @@
 "upload" = "Göndərmə";
 "uptime" = "İş müddəti";
 "versionLabel" = "Versiya {version}";
-"whatsNewApple" = "Düzəldildi: oyuna qoşularkən oyun yükləmə ekranında qala bilirdi.\nYaşıl və ya sarı zolaq indi vəziyyət kartının üstünü kənarlarına qədər doldurur.\nYeniləmələr, yeniliklər və elanlar indi ekranın ortasında qutuda gəlir; düymələr hər dildə həmişə görünür.\nXəritə axıcı hərəkət edir və prosessoru xeyli az yükləyir; heç nə hərəkət etməyəndə demək olar ki, heç.\n“Qeydləri köçür” indi Qeydlər səhifəsinin ən üstündədir və sənə kömək üçün lazım olan hər şeyi köçürür.\nDüzəldildi: uzun müddət açıq qalanda qoruma öz-özünə bitə bilirdi.\nArtıq istifadə oluna bilməyən versiya bunu deyir və yenilənənə qədər bağlı qalır; ayarların saxlanılır.";
+"whatsNewApple" = "Tanınmış saytlar indi hərf əvəzinə öz loqosu ilə göstərilir: saytlar siyahısında, qeydlərdə və izləmə səhifəsində.\nQoruma ekranındakı sürətli açarlar indi açıb-bağladıqda nə etdiklərini deyir.";
 "whatsNewMac" = "";
 "whatsNewOk" = "Aydındır";
 "whatsNewTitle" = "{version} versiyasında yeniliklər";

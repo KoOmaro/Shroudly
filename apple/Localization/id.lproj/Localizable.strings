@@ -131,6 +131,11 @@
 "mapAriaWorld" = "Peta dunia";
 "masOpen" = "Buka App Store";
 "modeAds" = "Iklan";
+"modeOffAds" = "Pemblokiran iklan nonaktif";
+"modeOffTor" = "Tor nonaktif";
+"modeOnAds" = "Pemblokiran iklan aktif\nIklan dan pelacak diblokir di semua aplikasi, bukan hanya di browser.";
+"modeOnTor" = "Tor aktif\nHanya dipakai untuk situs yang tidak bisa dibuka dengan cara lain. Lebih lambat dari cara lainnya.";
+"modeWaits" = "Mulai bekerja saat perlindungan dimulai.";
 "nationalOnlyBody" = "Koneksi ke seluruh dunia terputus; situs di dalam negeri masih terbuka. Tidak ada aplikasi atau VPN yang bisa melewatinya. Shroudly melanjutkan sendiri saat koneksi kembali.";
 "nationalOnlyHelp" = "Yang masih bisa membantu";
 "nationalOnlyTitle" = "Hanya jaringan negara ini yang berfungsi";
@@ -301,7 +306,7 @@
 "upload" = "Unggah";
 "uptime" = "Waktu aktif";
 "versionLabel" = "Versi {version}";
-"whatsNewApple" = "Diperbaiki: game bisa tertahan di layar pemuatan saat bergabung.\nPita hijau atau kuning kini mengisi bagian atas kartu status sampai ke tepinya.\nPembaruan, hal baru, dan pengumuman kini muncul dalam kotak di tengah layar, dengan tombol yang selalu terlihat dalam setiap bahasa.\nPeta bergerak mulus dan jauh lebih sedikit membebani prosesor; saat tidak ada yang bergerak, hampir tidak sama sekali.\n“Salin log” kini ada di bagian atas halaman Log dan menyalin semua yang kami perlukan untuk membantumu.\nDiperbaiki: setelah lama menyala, perlindungan bisa berhenti sendiri.\nVersi yang tidak bisa digunakan lagi memberi tahu dan tetap mati sampai diperbarui; pengaturanmu disimpan.";
+"whatsNewApple" = "Situs yang dikenal kini tampil dengan logo aslinya, bukan huruf: di daftar situs, di log, dan di halaman untuk mengikuti kami.\nSakelar cepat di layar Perlindungan kini memberi tahu apa fungsinya saat Anda menyalakan atau mematikannya.";
 "whatsNewMac" = "";
 "whatsNewOk" = "Mengerti";
 "whatsNewTitle" = "Yang baru di {version}";

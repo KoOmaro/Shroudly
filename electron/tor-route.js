@@ -60,6 +60,7 @@ function torDir(platform = process.platform, arch = process.arch) {
 }
 
 const { withStore } = require('./bridge-store');
+const { privateAddress } = require('./upnp');
 
 function files(dir, platform = process.platform) {
   const exe = platform === 'win32' ? '.exe' : '';
@@ -109,13 +110,8 @@ function webtunnelHost(line) {
 /* Only an address on the internet is dialled: never a private, loopback or
  * block-page range (10.10.34.35 is one). */
 function publicAddr(a) {
-  if (net.isIPv4(a)) {
-    const [x, y] = a.split('.').map(Number);
-    return !(x === 0 || x === 10 || x === 127 || x >= 224 || (x === 100 && y >= 64 && y < 128) || (x === 169 && y === 254)
-      || (x === 172 && y >= 16 && y < 32) || (x === 192 && y === 168) || (x === 198 && (y === 18 || y === 19)));
-  }
-  if (net.isIPv6(a)) { const l = a.toLowerCase(); return !(l === '::' || l === '::1' || /^f[cd]/.test(l) || /^fe[89ab]/.test(l) || /^ff/.test(l) || l.startsWith('2001:db8')); }
-  return false;
+  // (2001:db8::/32 is for documents: no server is there.)
+  return net.isIP(a) !== 0 && !privateAddress(a) && !/^2001:0?db8:/i.test(a);
 }
 function pinWebtunnel(line, pins) {
   const w = webtunnelHost(line);
@@ -132,11 +128,53 @@ function pinWebtunnel(line, pins) {
  * folder of its own under ProgramData. Anywhere else, or an ASCII folder,
  * the folder itself. `short(dir)` gives a short name (tests stand it in). */
 const ASCII = /^[\x20-\x7e]*$/;
-function asciiDir(dir, platform, { short = shortName, programData = process.env.ProgramData || 'C:\\ProgramData' } = {}) {
+function asciiDir(dir, platform, { short = shortName, programData = process.env.ProgramData || 'C:\\ProgramData', own = ownDir } = {}) {
   if (platform !== 'win32' || ASCII.test(dir)) return dir;
   try { const s = short(dir); if (s && ASCII.test(s)) return s; } catch {}
-  return path.win32.join(programData, 'Shroudly', `tor-${crypto.createHash('sha256').update(dir).digest('hex').slice(0, 12)}`);
+  try { return own(dir, programData); } catch { return dir; }
 }
+
+/* A folder of this user's own right under ProgramData, where every user of
+ * the computer may make folders: one with a name that can be guessed could be
+ * made by another user first, who then decides what Tor starts. So: a random
+ * name, a folder that was not there before, given at once to this user, the
+ * system and the administrators alone, and empty after that; else none. The
+ * name is kept in the user's own data folder with a word that is in the new
+ * folder too: a folder made in its place later does not have it. */
+function ownDir(dir, programData, { restrict = onlyMe } = {}) {
+  const note = path.join(dir, 'tor-dir.json');
+  try {
+    const n = JSON.parse(fs.readFileSync(note, 'utf8'));
+    const at = path.join(programData, String(n.name));
+    if (/^shroudly-tor-[0-9a-f]{32}$/.test(n.name) && /^[0-9a-f]{64}$/.test(n.word) && fs.lstatSync(at).isDirectory()
+      && fs.readFileSync(path.join(at, 'owner'), 'utf8') === n.word) return at;
+  } catch {}
+  const n = { name: `shroudly-tor-${crypto.randomBytes(16).toString('hex')}`, word: crypto.randomBytes(32).toString('hex') };
+  const at = path.join(programData, n.name);
+  fs.mkdirSync(at, { mode: 0o700 });   // not recursive: throws when it is there already
+  try {
+    restrict(at);
+    if (fs.readdirSync(at).length) throw new Error('something is in the new folder already');
+    fs.writeFileSync(path.join(at, 'owner'), n.word, { flag: 'wx', mode: 0o600 });
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(note, JSON.stringify(n), { mode: 0o600 });
+  } catch (e) {
+    try { fs.rmSync(at, { recursive: true, force: true }); } catch {}
+    throw e;
+  }
+  return at;
+}
+
+/* Windows: `at` for this user (by number: the name is one the console may not
+ * be able to write), the system and the administrators; nothing inherited. */
+function onlyMe(at) {
+  const sys = (exe) => path.win32.join(process.env.SystemRoot || process.env.windir || 'C:\\Windows', 'System32', exe);
+  const o = { encoding: 'utf8', windowsHide: true, timeout: 8000, stdio: ['ignore', 'pipe', 'ignore'] };
+  const sid = /"(S-1-[0-9-]+)"\s*$/.exec(execFileSync(sys('whoami.exe'), ['/user', '/fo', 'csv', '/nh'], o));
+  if (!sid) throw new Error('this user\'s number is not known');
+  execFileSync(sys('icacls.exe'), [at, '/inheritance:r', '/grant:r', ...[sid[1], 'S-1-5-18', 'S-1-5-32-544'].map((s) => `*${s}:(OI)(CI)F`), '/q'], o);
+}
+
 function shortName(dir) {
   fs.mkdirSync(dir, { recursive: true });
   const out = execFileSync('cmd.exe', ['/d', '/c', `for %I in ("${dir}") do @echo %~sI`], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
@@ -634,6 +672,7 @@ module.exports.files = files;
 module.exports.bridgesOf = bridgesOf;
 module.exports.torrc = torrc;
 module.exports.asciiDir = asciiDir;
+module.exports.ownDir = ownDir;
 module.exports.withPeers = withPeers;
 module.exports.SNOWFLAKE_PEERS = SNOWFLAKE_PEERS;
 module.exports.mergeBridges = mergeBridges;

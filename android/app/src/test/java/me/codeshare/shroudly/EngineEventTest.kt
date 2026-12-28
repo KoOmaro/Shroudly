@@ -15,6 +15,22 @@ class EngineEventTest {
         assertTrue((ev as EngineEvent.UdpFull).line.startsWith("UDP: 1024 flows at once"))
     }
 
+    /* Datagrams nothing answered (core/src/engine.c). */
+    @Test
+    fun udpMute() {
+        val ev = EngineEvent.parse("""{"type":"udp_mute","host":"192.0.2.7","port":50012,"sent":14,"secs":6,"server":0}""")
+        assertEquals("UDP to 192.0.2.7:50012: 14 sent in 6 s and nothing came back (a game, a call)", (ev as EngineEvent.UdpMute).line)
+        assertEquals("UDP to [2001:db8::7]:443 through your own server: 5 sent in 5 s and nothing came back (a game, a call)",
+            (EngineEvent.parse("""{"type":"udp_mute","host":"2001:db8::7","port":443,"sent":5,"secs":5,"server":1}""") as EngineEvent.UdpMute).line)
+    }
+
+    /* A first question that needed asking anew (core/src/engine.c, udp_ask). */
+    @Test
+    fun udpAsk() {
+        val ev = EngineEvent.parse("""{"type":"udp_ask","host":"192.0.2.7","port":3478,"way":1}""")
+        assertEquals("UDP to 192.0.2.7:3478: answered once asked again from a new port (a game, a call); this network's next ones start that way", (ev as EngineEvent.UdpAsk).line)
+    }
+
     @Test
     fun ready() {
         assertEquals(EngineEvent.Ready(41234, 27), EngineEvent.parse("""{"type":"ready","port":41234,"techniques":27}"""))

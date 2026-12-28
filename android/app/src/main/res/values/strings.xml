@@ -230,6 +230,11 @@
     <string name="mapAria">Map: you are in {country}</string>
     <string name="mapAriaWorld">World map</string>
     <string name="modeAds">Ads</string>
+    <string name="modeOffAds">Ad blocking is off</string>
+    <string name="modeOffTor">Tor is off</string>
+    <string name="modeOnAds">Ad blocking is on\nAds and trackers are blocked in every app, not only in the browser.</string>
+    <string name="modeOnTor">Tor is on\nUsed only for sites that no other way opens. It is slower than the other ways.</string>
+    <string name="modeWaits">It starts working when you start protection.</string>
     <string name="nationalOnlyBody">The connection to the rest of the world is cut; sites inside the country still open. No app or VPN gets past that. Shroudly carries on by itself when it is back.</string>
     <string name="nationalOnlyHelp">What can still help</string>
     <string name="nationalOnlyTitle">Only this country\'s network works</string>
@@ -390,6 +395,9 @@
     <string name="themeDark">Dark</string>
     <string name="themeLight">Light</string>
     <string name="themeSystem">System</string>
+    <string name="torAnyApp">Any other app on this device</string>
+    <string name="torAnyAppNone">None chosen</string>
+    <string name="torAnyAppNote">While Tor is starting, the app goes the usual way. Its calls and games always do.</string>
     <string name="torAskCard">No technique opened {host} on this network. Shroudly can open it through the Tor network: much slower (pages and videos load slowly), and some sites ask for a captcha. Your answer is kept; you can change it in Settings.</string>
     <string name="torAskNo">No</string>
     <string name="torAskNotice">No technique opened {host} on this network. Shroudly can open it through the Tor network, its last way out, but much more slowly. Open Shroudly to allow it or say no.</string>
@@ -426,7 +434,7 @@
     <string name="upload">Upload</string>
     <string name="uptime">Uptime</string>
     <string name="versionLabel">Version {version}</string>
-    <string name="whatsNewAndroid">Fixed: a game could stay on its loading screen while joining.\nFixed: after a long time on, protection could end by itself.\nUpdates, what\'s new and announcements now come as a box in the middle of the screen, with the buttons always in sight in every language.\n“Copy logs” is at the top of the Logs page now, and copies all we need to help you.\nWhile the map moves, only the countries in view are drawn: lighter for weaker phones and TVs.\nA version that can no longer be used says so and stays off until it is updated; your settings are kept.</string>
+    <string name="whatsNewAndroid">Any app on your device can now always go through Tor (Android 10 or newer): choose it under “Apps always through Tor” (Settings).\nWell-known sites are now shown with their real logo instead of a letter, in the list of sites, the logs and on the Follow page.\nThe quick switches on the Protection screen now say what they do when you turn them on or off.</string>
     <string name="whatsNewOk">Got it</string>
     <string name="whatsNewTitle">What\'s new in {version}</string>
     <string name="youAreIn">You are here</string>

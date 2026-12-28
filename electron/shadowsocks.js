@@ -137,6 +137,7 @@ class Decoder {
     this.s = null;
     this.salt = null;
     this.want = 0;      // the payload length read, waiting for its body
+    this.ok = false;    // something authenticated: whoever sends has the password
     this.bad = false;
   }
 
@@ -157,6 +158,7 @@ class Decoder {
         if (this.buf.length < 2 + TAG) break;
         const len = this.s.open(this.buf.subarray(0, 2 + TAG));
         if (!len) { this.bad = true; break; }
+        this.ok = true;
         this.want = len.readUInt16BE(0) & MAX_CHUNK;
         this.buf = this.buf.subarray(2 + TAG);
         if (!this.want) { this.bad = true; break; }
@@ -309,6 +311,26 @@ function connect({ server, port, method, password, host, targetPort, timeout = 1
   });
 }
 
+/* A program that is done sending (it closed its side) still waits for the
+ * answer: what the server sends is handed on for as long as something comes,
+ * and this long after the last of it. A server gone without a word never
+ * closes anything, and its connection stayed open until Shroudly ended. */
+const QUIET_MS = 60000;
+
+/* At the end of what sock sends, also when it came already (a paused socket
+ * with nothing left to read says so once, to nobody). */
+function whenEnded(sock, then) {
+  if (sock.readableEnded) then(); else sock.once('end', then);
+}
+
+/* One side is closed: what was written to the other still goes out, then it
+ * is closed too, and let go when it stays quiet. */
+function closeAfter(sock, quietMs) {
+  if (sock.destroyed) return;
+  sock.end();
+  sock.setTimeout(quietMs, () => sock.destroy());
+}
+
 /* The client: a SOCKS5 server on 127.0.0.1 that sends every connection
  * through the Shadowsocks server. The engine is pointed at it as its own
  * server (--upstream-file), with `user` and `pass`, made fresh for each
@@ -316,10 +338,13 @@ function connect({ server, port, method, password, host, targetPort, timeout = 1
  * server through it. Without them (the test in Settings), none is asked.
  * udpTo: the server's address for datagrams (looked up each time without).
  * Resolves { port, close() }. */
-function startClient({ server, port, method, password, user = '', pass = '', onError = () => {}, udpTo = null }) {
+function startClient({ server, port, method, password, user = '', pass = '', onError = () => {}, udpTo = null, quietMs = QUIET_MS }) {
   const key = masterKey(password, METHODS[method].key);
-  const srv = net.createServer((c) => {
+  const srv = net.createServer({ allowHalfOpen: true }, (c) => {
     c.on('error', () => {});
+    // Gone before it asked for anything (or a UDP association's end).
+    const gone = () => c.end();
+    c.on('end', gone);
     let b = Buffer.alloc(0);
     let st = 0;
     const onData = (d) => {
@@ -356,6 +381,7 @@ function startClient({ server, port, method, password, user = '', pass = '', onE
         }
         st = 2;
         c.removeListener('data', onData);
+        c.removeListener('end', gone);
         c.pause();
         const rest = b.subarray(3 + tgt.used);
         const enc = new Encoder(method, key);
@@ -371,15 +397,15 @@ function startClient({ server, port, method, password, user = '', pass = '', onE
           answered = true;
           up.write(enc.encode(Buffer.concat([encodeTarget(tgt.host, tgt.port), rest])));
           c.write(Buffer.from([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]));
-          c.on('data', (x) => up.write(enc.encode(x)));
+          c.on('data', (x) => { if (up.writable) up.write(enc.encode(x)); });
           up.on('data', (x) => {
             const plain = dec.push(x);
             if (dec.bad) { onError(new Error('the server\'s answer does not authenticate (another password or method)')); up.destroy(); c.destroy(); return; }
             if (plain.length) c.write(plain);
           });
-          c.on('end', () => up.end());
+          whenEnded(c, () => closeAfter(up, quietMs));
           up.on('end', () => c.end());
-          up.on('close', () => c.destroy());
+          up.on('close', () => closeAfter(c, quietMs));
           c.resume();
         });
       }
@@ -412,32 +438,50 @@ class SaltLog {
  * (people: the addresses connected right now, held only while they are).
  * opts.maxConns bounds what is open at once. Resolves { port, close(),
  * stats() }. */
-function startServer({ host = '0.0.0.0', port = 0, method, password, dial, maxConns = 128 }) {
+function startServer({ host = '0.0.0.0', port = 0, method, password, dial, maxConns = 128, quietMs = QUIET_MS, helloMs = 30000, silentMs = 120000 }) {
   const key = masterKey(password, METHODS[method].key);
   const salts = new SaltLog();
   const stats = { open: 0, total: 0, bytesUp: 0, bytesDown: 0, peers: new Map() };
   const conns = new Set();
-  const srv = net.createServer((c) => {
+  const srv = net.createServer({ allowHalfOpen: true }, (c) => {
     c.on('error', () => {});
     if (stats.open >= maxConns) { c.destroy(); return; }
+    // Gone before it asked for anything.
+    const gone = () => c.end();
+    c.on('end', gone);
     stats.open++;
     conns.add(c);
     c.once('close', () => { stats.open--; conns.delete(c); });
-    // Nothing that can be a client's: held in silence until it gives up.
-    const silence = () => { c.removeAllListeners('data'); c.on('data', () => {}); c.setTimeout(60000, () => c.destroy()); };
+    // Nothing that can be a client's: held in silence until it gives up, but
+    // not for ever, however little by little it goes on sending.
+    let held = null;
+    const silence = () => {
+      clearTimeout(hello);
+      c.removeAllListeners('data');
+      c.on('data', () => {});
+      c.setTimeout(silentMs / 2, () => c.destroy());
+      held = setTimeout(() => c.destroy(), silentMs);
+    };
     const dec = new Decoder(method, key);
     let plain = Buffer.alloc(0);
-    let started = false;
+    // From connecting to having said where to: all of it within this, byte
+    // by byte or not.
+    const hello = setTimeout(() => c.destroy(), helloMs);
+    c.once('close', () => { clearTimeout(hello); clearTimeout(held); });
+    let known = false;
     const onData = (d) => {
       const p = dec.push(d);
+      // A connection seen before, played back. Looked at once it has shown
+      // the password: random bytes would fill the list otherwise.
+      if (dec.ok && !known) { known = true; if (salts.seen(dec.salt)) { silence(); return; } }
       if (dec.bad) { silence(); return; }
-      if (dec.salt && !started && dec.s && salts.seen(dec.salt)) { silence(); return; }
-      started = started || !!dec.s;
       plain = Buffer.concat([plain, p]);
       const tgt = decodeTarget(plain);
       if (tgt === null) return;
       if (tgt === false) { silence(); return; }
+      clearTimeout(hello);
       c.removeListener('data', onData);
+      c.removeListener('end', gone);
       c.pause();
       stats.total++;
       const who = c.remoteAddress;
@@ -451,19 +495,18 @@ function startServer({ host = '0.0.0.0', port = 0, method, password, dial, maxCo
         c.on('data', (x) => {
           const q = dec.push(x);
           if (dec.bad) { c.destroy(); up.destroy(); return; }
-          if (q.length) { stats.bytesUp += q.length; up.write(q); }
+          if (q.length && up.writable) { stats.bytesUp += q.length; up.write(q); }
         });
         up.on('data', (x) => { stats.bytesDown += x.length; c.write(enc.encode(x)); });
-        c.on('end', () => up.end());
+        whenEnded(c, () => closeAfter(up, quietMs));
         up.on('end', () => c.end());
         c.on('close', () => up.destroy());
-        up.on('close', () => c.destroy());
+        up.on('close', () => closeAfter(c, quietMs));
         up.on('error', () => c.destroy());
         c.resume();
       }, () => c.destroy());
     };
     c.on('data', onData);
-    c.setTimeout(30000, () => { if (!started) c.destroy(); });
   });
   return new Promise((resolve, reject) => {
     srv.once('error', reject);

@@ -77,7 +77,25 @@ function socksAddress(host) {
   return Buffer.concat([Buffer.from([3, h.length]), h]);
 }
 
-function socksConnect(socksPort, host, port) {
+/* publicOnly: asked for someone else (share.js): the engine connects to no
+ * address of this computer or its network (engine.c, SOCKS_PUBLIC). */
+/* A program's connection passed on by this app's own proxy: whose it is, said
+ * before the engine's own protocol (core/src/appof.h), so that a program the
+ * user sends through Tor goes there from here too. from: its socket, as this
+ * process has it. */
+function appNote(from) {
+  if (!from || !net.isIPv4(String(from.remoteAddress || '').replace(/^::ffff:/i, '')) || !from.remotePort || !from.localPort) return Buffer.alloc(0);
+  const b = Buffer.alloc(40);
+  b[0] = 6; b[1] = 0x53; b[2] = 6; b[3] = 4;
+  b.writeUInt16BE(from.remotePort, 4);
+  b.writeUInt16BE(from.localPort, 6);
+  const put = (ip, at) => String(ip || '').replace(/^::ffff:/i, '').split('.').forEach((n, i) => { if (i < 4) b[at + i] = Number(n) & 255; });
+  put(from.remoteAddress, 8);
+  put(from.localAddress, 24);
+  return b;
+}
+
+function socksConnect(socksPort, host, port, { publicOnly = false, from = null } = {}) {
   return new Promise((resolve, reject) => {
     const s = net.connect({ host: '127.0.0.1', port: socksPort });
     const fail = (e) => { s.destroy(); reject(e); };
@@ -86,7 +104,7 @@ function socksConnect(socksPort, host, port) {
     s.once('close', () => reject(new Error('SOCKS closed')));
     let stage = 0;
     let buf = Buffer.alloc(0);
-    s.once('connect', () => s.write(Buffer.from([5, 1, 0])));
+    s.once('connect', () => s.write(Buffer.concat([appNote(from), Buffer.from([5, 1, 0])])));
     const onData = (d) => {
       buf = Buffer.concat([buf, d]);
       if (stage === 0) {
@@ -94,7 +112,7 @@ function socksConnect(socksPort, host, port) {
         if (buf[0] !== 5 || buf[1] !== 0) return fail(new Error('SOCKS auth refused'));
         buf = buf.subarray(2);
         stage = 1;
-        s.write(Buffer.concat([Buffer.from([5, 1, 0]), socksAddress(host), Buffer.from([port >> 8, port & 255])]));
+        s.write(Buffer.concat([Buffer.from([5, 1, publicOnly ? 0x50 : 0]), socksAddress(host), Buffer.from([port >> 8, port & 255])]));
       }
       if (stage === 1) {
         if (buf.length < 5) return;
@@ -105,6 +123,16 @@ function socksConnect(socksPort, host, port) {
         s.removeListener('error', fail);
         s.removeAllListeners('close');
         s.setTimeout(0);
+        // Held until whoever asked for it reads, however they do (a pipe, TLS,
+        // 'data'): a server that speaks first (SSH, mail) can have its words
+        // in the same packet as this answer, and with nobody listening yet
+        // they were thrown away.
+        s.pause();
+        s.on('newListener', function reads(name) {
+          if (name !== 'data') return;
+          s.removeListener('newListener', reads);
+          process.nextTick(() => s.resume());
+        });
         if (buf.length > need) s.unshift(buf.subarray(need));
         resolve(s);
       }
@@ -324,4 +352,5 @@ module.exports.isDiscordHost = isDiscordHost;
 module.exports.rewriteUrls = rewriteUrls;
 module.exports.DISCORD_DOMAINS = DISCORD_DOMAINS;
 module.exports.socksConnect = socksConnect;
+module.exports.appNote = appNote;
 module.exports.socksAddress = socksAddress;

@@ -20,7 +20,7 @@ const net = require('net');
 const path = require('path');
 const H = require('./helpers');
 
-const { Share, localName } = require(path.join(H.ROOT, 'electron', 'share.js'));
+const { Share, localName, directConnect } = require(path.join(H.ROOT, 'electron', 'share.js'));
 const UPnP = require(path.join(H.ROOT, 'electron', 'upnp.js'));
 const SS = require(path.join(H.ROOT, 'electron', 'shadowsocks.js'));
 const Own = require(path.join(H.ROOT, 'electron', 'own-server.js'));
@@ -54,6 +54,8 @@ async function through(link, host, port) {
   const store = { get: (k) => mem[k], set: (k, v) => { mem[k] = v; } };
   const logs = [];
   const dialed = [];
+  const told = [];
+  const lookedUp = [];
   const upnpCalls = [];
   const share = new Share({
     store,
@@ -62,9 +64,9 @@ async function through(link, host, port) {
     bindHost: '127.0.0.1',
     lan: () => ['192.168.1.5'],
     own: () => ownAddrs,
-    lookup: async (h) => (h === 'evil.example' ? ['93.184.216.34', '192.168.1.1'] : ['93.184.216.34']),
+    lookup: async (h) => { lookedUp.push(h); return (h === 'evil.example' ? ['93.184.216.34', '192.168.1.1'] : ['93.184.216.34']); },
     // The engine stands in: every site is the local one.
-    connectVia: (sp, host, port) => { dialed.push(`${sp} ${host}:${port}`); return new Promise((res, rej) => { const s = net.connect(web.address().port, '127.0.0.1', () => res(s)); s.once('error', rej); }); },
+    connectVia: (sp, host, port, o) => { if (host === 'evil.example') return Promise.reject(new Error('the engine refused it')); dialed.push(`${sp} ${host}:${port}`); told.push(!!(o && o.publicOnly)); return new Promise((res, rej) => { const s = net.connect(web.address().port, '127.0.0.1', () => res(s)); s.once('error', rej); }); },
     upnp: {
       map: async ({ port }) => { upnpCalls.push(`map ${port}`); return { ok: true, port, external: '5.6.7.8', reachable: true, svc: {} }; },
       unmap: async (m) => { upnpCalls.push(`unmap ${m && m.port}`); },
@@ -99,6 +101,39 @@ async function through(link, host, port) {
   const r = [];
   for (const target of ['127.0.0.1', '192.168.1.1', '10.0.0.1', 'router.local', 'localhost', 'evil.example', '::1', '0:0:0:0:0:0:0:1', '::ffff:127.0.0.1']) r.push(await through(local, target, 80));
   t.ok(r.every((x) => !/200 OK/.test(x)) && dialed.length === before, 'a private address, a local name, or a name that leads to one: refused, never dialed');
+  t.ok(told.length === 1 && told.every(Boolean) && lookedUp.length === 0, 'the engine is told it is someone else\'s request, and the network\'s DNS is not shown the name');
+  // Protection off: the name is looked up here, and only those addresses used.
+  {
+    const off = new Share({ store: { get: () => null, set: () => {} }, lookup: async (h) => (h === 'evil.example' ? ['93.184.216.34', '192.168.1.1'] : []) });
+    const why = [];
+    for (const h of ['evil.example', 'nobody.example']) { try { await off.dial(h, 80); why.push('reached'); } catch (e) { why.push(e.message); } }
+    t.ok(why.join() === 'a name for a local address,a name with no address', `protection off: a name that leads here, or nowhere, is refused before anything is connected (${why.join('; ')})`);
+  }
+  {
+    // A server that speaks first (SSH, mail), its words in the same packet as
+    // the engine's "connected": they were thrown away before anyone listened,
+    // and both ends waited for each other.
+    const { socksConnect } = require(path.join(H.ROOT, 'electron', 'discord-relay.js'));
+    const engine = net.createServer((c) => {
+      let greeted = false; c.on('error', () => {});
+      c.on('data', () => {
+        if (!greeted) { greeted = true; c.write(Buffer.from([5, 0])); return; }
+        c.end(Buffer.concat([Buffer.from([5, 0, 0, 1, 127, 0, 0, 1, 0, 22]), Buffer.from('SSH-2.0-first')]));
+      });
+    });
+    engine.listen(0, '127.0.0.1'); await listening(engine);
+    const alone = await socksConnect(engine.address().port, 'ssh.example', 22);
+    await H.sleep(50);                   // whoever asked for it may be a moment away
+    const words = await new Promise((res) => { let got = ''; alone.on('data', (d) => { got += d; }); alone.on('close', () => res(got)); setTimeout(() => res(got), 4000).unref(); });
+    t.ok(words === 'SSH-2.0-first', `a server that speaks first: its words are kept until they are read (${words || 'nothing'})`);
+    const method = 'aes-256-gcm'; const password = 'test-only';
+    const server = await SS.startServer({ host: '127.0.0.1', port: 0, method, password, dial: (h, p) => socksConnect(engine.address().port, h, p, { publicOnly: true }) });
+    const client = await SS.startClient({ server: '127.0.0.1', port: server.port, method, password });
+    const s = await H.socks(client.port, 'ssh.example', 22);
+    const shared = await new Promise((res) => { let got = ''; s.on('data', (d) => { got += d; if (got.length >= 13) res(got); }); s.on('close', () => res(got)); s.on('error', () => res(got)); s.write('SSH-2.0-client'); setTimeout(() => res(got), 4000).unref(); });
+    s.destroy(); client.close(); server.close(); engine.close();
+    t.ok(shared === 'SSH-2.0-first', `the same through a shared connection (${shared || 'nothing'})`);
+  }
   t.ok(localName('printer') && localName('nas.lan') && localName('x.home.arpa') && !localName('example.com'), 'local names told from sites');
 
   // A new link: the old one stops working.
@@ -179,8 +214,23 @@ async function through(link, host, port) {
   const none = await UPnP.map({ port: 1, location: 'http://127.0.0.1:1/x.xml' });
   t.ok(!none.ok && typeof none.why === 'string', `UPnP: no router: said why (${none.why})`);
   t.ok(UPnP.privateAddress('192.168.0.1') && UPnP.privateAddress('100.64.0.1') && UPnP.privateAddress('fd00::1') && UPnP.privateAddress('0:0:0:0:0:0:0:1')
-    && UPnP.privateAddress('::ffff:10.0.0.1') && !UPnP.privateAddress('5.6.7.8') && !UPnP.privateAddress('2001:4860::8888'),
+    && UPnP.privateAddress('::ffff:10.0.0.1') && !UPnP.privateAddress('5.6.7.8') && !UPnP.privateAddress('2001:4860::8888')
+    && ['64:ff9b::7f00:1', '64:ff9b:1::1', '2002:7f00:1::', '2002:a00:1::1', '2002::1', '::7f00:1', 'ff02::1', '239.1.2.3', '240.0.0.1'].every((a) => UPnP.privateAddress(a))
+    && ['64:ff9b::808:808', '2002:808:808::1', '::ffff:8.8.8.8'].every((a) => !UPnP.privateAddress(a)),
     'private addresses told from the internet\'s');
+  // Whoever answers the search on the network names the addresses that are asked.
+  const D = UPnP.deviceUrl;
+  t.ok(D('http://192.168.1.1:5000/d.xml') === 'http://192.168.1.1:5000/d.xml' && D('http://[fe80::1]:80/d.xml') !== null && D('http://203.0.113.1/d.xml', '203.0.113.1') !== null
+    && ['http://127.0.0.1:8080/x', 'http://localhost/x', 'http://0.0.0.0/x', 'http://[::1]/x', 'http://8.8.8.8/x', 'http://router.example/x', 'https://192.168.1.1/x', 'file:///etc/hosts', 'nonsense'].every((u) => D(u) === null)
+    && D('/ctl/IPConn', '192.168.1.1', 'http://192.168.1.1:5000/d.xml') === 'http://192.168.1.1:5000/ctl/IPConn' && D('http://127.0.0.1:631/', '192.168.1.1', 'http://192.168.1.1:5000/') === null,
+    'UPnP: only devices on the network are asked, never this computer or a site');
+  // Protection off: the address that was looked at is the one dialed.
+  const seen = await new Promise((res) => {
+    const s = net.createServer((c) => { res(true); c.destroy(); }).listen(0, '127.0.0.1', () => {
+      directConnect('no-such-name.example', s.address().port, ['127.0.0.1']).then((c) => c.destroy(), () => res(false)).finally(() => s.close());
+    });
+  });
+  t.ok(seen, 'a name is dialed at the address that was looked at, and not asked for again');
   igd.close();
   web.close();
   console.log(`share: ${t.count} passed`);

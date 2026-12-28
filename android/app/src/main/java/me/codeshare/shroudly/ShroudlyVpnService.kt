@@ -386,11 +386,11 @@ class ShroudlyVpnService : VpnService() {
             }
             ACTION_CONNS -> {
                 val what = intent.getStringExtra("what") ?: "CONNS"
-                if (active && Conns.COMMAND.matches(what)) later { engine?.send(what) }
+                if (active && Conns.COMMAND.matches(what)) later { if (what.startsWith("APP-TOR ")) AppOwners.open(this); engine?.send(what) }
                 // Tor just became ready (TorRoute): the sites and apps sent
                 // through it are given again, which ends their connections
                 // made the usual way meanwhile, so they connect through Tor.
-                else if (active && what == Conns.TOR_AGAIN) later { Conns.torEntries(this).takeIf { it.isNotEmpty() }?.let { t -> engine?.send(t.joinToString("\n") { "TOR $it" }) } }
+                else if (active && what == Conns.TOR_AGAIN) later { Conns.torAgain(this).takeIf { it.isNotEmpty() }?.let { engine?.send(it.joinToString("\n")) } }
                 if (!active && Protection.state == Protection.State.OFF) stopSelf()
                 return stickyWhileOn()
             }
@@ -1360,7 +1360,10 @@ class ShroudlyVpnService : VpnService() {
             is EngineEvent.Ready -> {
                 log("Engine listening on 127.0.0.1:${ev.port} (${ev.techniques} techniques)")
                 // The names the user blocked in the Connections list.
-                Conns.commands(this).takeIf { it.isNotEmpty() }?.let { engine?.send(it.joinToString("\n")); log(Conns.summary(this)) }
+                Conns.commands(this).takeIf { it.isNotEmpty() }?.let {
+                    if (it.any { c -> c.startsWith("APP-TOR ") }) AppOwners.open(this)
+                    engine?.send(it.joinToString("\n")); log(Conns.summary(this))
+                }
                 // What a server cannot take first: a technique of that kind is then not restored for it.
                 val cmds = Avoids.commands(Saver.shared.get(getSharedPreferences(PREFS, MODE_PRIVATE), Avoids.KEY), System.currentTimeMillis()) +
                     learnedRaw.commands(System.currentTimeMillis()) + learned.commands(System.currentTimeMillis())
@@ -1399,6 +1402,8 @@ class ShroudlyVpnService : VpnService() {
                 Saver.shared.put(getSharedPreferences(PREFS, MODE_PRIVATE), "learned", learned.encode())
             }
             is EngineEvent.UdpFull -> log(ev.line)
+            is EngineEvent.UdpMute -> logSite(ev.line)
+            is EngineEvent.UdpAsk -> logSite(ev.line)
             is EngineEvent.FallbackSkip -> if (ev.host.isNotEmpty()) logSite(ev.line)
             is EngineEvent.UpstreamUdp -> log(ev.line)
             is EngineEvent.Error -> log("engine: ${ev.message}")
@@ -1788,6 +1793,7 @@ class ShroudlyVpnService : VpnService() {
         network?.stop(getSystemService(ConnectivityManager::class.java))
         network = null
         dropInterface()
+        AppOwners.close()
         val total = Protection.stats?.connsTotal
         engine?.let { e ->
             if (!e.stop()) {
@@ -1817,7 +1823,7 @@ class ShroudlyVpnService : VpnService() {
         // Under lockdown, Stop asks first in the window (with Shroudly off
         // there apps have no internet at all, MainActivity.confirmStop).
         val stop = if (Protection.lockdown) PendingIntent.getActivity(
-            this, 4, Intent(this, HomeActivity::class.java).putExtra(MainActivity.EXTRA_CONFIRM_STOP, true)
+            this, 4, Asked.window(this).putExtra(MainActivity.EXTRA_CONFIRM_STOP, true)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         ) else stopIntent
