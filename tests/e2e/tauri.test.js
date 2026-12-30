@@ -12,7 +12,11 @@
  *      it the web view's, and the memory is that of the tray-only start;
  *   4. the shell killed outright: the Node part ends by itself soon after
  *      (it puts the system proxy back as it goes), nothing of Shroudly is
- *      left running, and the bridge's pipes are gone from the temp folder.
+ *      left running, and the bridge's pipes are gone from the temp folder;
+ *   5. the icon hidden and shown, a restart, a quit;
+ *   6. a quick update (electron/quick-update.js): its code, its preload and
+ *      its page run in this shell; one that does not start, and one whose
+ *      window stays blank, are taken back by themselves.
  *
  *   SHROUDLY_TAURI_BIN=<shell binary> [SHROUDLY_NODE=<node>] [SHROUDLY_APP_DIR=<app>] node tests/e2e/tauri.test.js
  *
@@ -82,6 +86,78 @@ async function memory(label, root, keep = () => true) {
   return m;
 }
 
+/* ── 6. quick updates, in this very shell. The app it runs is a copy of its
+ * own that trusts a key made here (SHROUDLY_APP_DIR). ── */
+async function quickUpdates({ env, ud, holds }) {
+  const crypto = require('crypto');
+  const Q = require('../../electron/quick-update');
+  const Tool = require('../../scripts/quick-update');
+  const real = fs.realpathSync(BIN);
+  const inst = [path.join(path.dirname(real), 'resources'), path.join(path.dirname(real), '..', 'Resources'), path.join(path.dirname(real), '..', 'resources')]
+    .map((d) => path.join(d, 'app.asar.unpacked')).find((d) => fs.existsSync(path.join(d, 'electron', 'host.js')));
+  ok(!!inst, 'the installed app beside the shell');
+  const dir = path.join(fs.realpathSync(ud), 'quick test');
+  const copy = path.join(dir, 'app.asar.unpacked');
+  fs.cpSync(inst, copy, { recursive: true, filter: (f) => path.relative(inst, f) !== path.join('electron', 'tools') });
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const rc = path.join(copy, 'electron', 'remote-config.js');
+  fs.writeFileSync(rc, fs.readFileSync(rc, 'utf8').replace(require('../../electron/remote-config').PUBLIC_KEY, key));
+  const app = JSON.parse(fs.readFileSync(path.join(copy, 'package.json'), 'utf8')).version;
+  const own = Tool.collect(copy);
+  const add = (f, s) => Buffer.concat([own[f], Buffer.from(s)]);
+  const ud2 = path.join(dir, 'data');
+  const put = (n, change) => {
+    const p = Tool.make({ files: { ...own, ...change }, app, n, key: privateKey });
+    Q.put(ud2, app, Q.open(p.text, { app, n, sha: p.sha256, key }));
+  };
+  fs.mkdirSync(ud2);
+  fs.copyFileSync(path.join(ud, 'config.json'), path.join(ud2, 'config.json'));
+  const start = (args = []) => {
+    const r = { log: '', over: null };
+    r.c = spawn(BIN, [`--user-data-dir=${ud2}`, ...args], { env: { ...env, SHROUDLY_APP_DIR: copy, SHROUDLY_IDLE_RELEASE_MS: '600000' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    for (const s of [r.c.stdout, r.c.stderr]) s.on('data', (d) => { r.log += d; });
+    r.c.on('exit', (code, sig) => { r.over = { code, sig }; });
+    holds(r.c);
+    return r;
+  };
+  const quit = async (r) => {
+    const c = spawn(BIN, [`--user-data-dir=${ud2}`, '--e2e=quit'], { env: { ...env, SHROUDLY_APP_DIR: copy, SHROUDLY_LINK_TRACE: '', SHROUDLY_SHELL_TRACE: '' }, stdio: 'ignore' });
+    c.on('error', () => {});
+    return until(() => processes().filter((p) => path.basename(p.name) === path.basename(BIN)).length === 0, 30000);
+  };
+  const count = (r, re) => (r.log.match(re) || []).length;
+  let r = null;
+  try {
+    put(1, {
+      'electron/main.js': add('electron/main.js', "\nconsole.log('QUICK main');\nrequire('electron').ipcMain.on('quick:test', (e, what) => console.log(`QUICK ${what}`));\n"),
+      'electron/preload.js': add('electron/preload.js', "\nwindow.addEventListener('DOMContentLoaded', () => ipcRenderer.send('quick:test', document.querySelector('meta[name=quick-test]') ? 'page' : 'old page'));\n"),
+      'out/index.html': Buffer.from(own['out/index.html'].toString('utf8').replace('<head>', '<head><meta name="quick-test"/>')),
+    });
+    r = start();
+    ok(await until(() => /QUICK main/.test(r.log) || r.over, 60000) && !r.over, 'a quick update: its code runs');
+    ok(await until(() => /QUICK (old )?page/.test(r.log), 60000) && !/QUICK old page/.test(r.log), 'its preload and its own page, in the window');
+    ok(await until(() => /window:up/.test(r.log), 60000), 'and that window says it is up');
+    ok(await quit(r), 'it quits like any other');
+    ok(Q.readState(ud2, app).n === 1 && Q.readState(ud2, app).tries === 0, 'a start the user ended is no failure');
+
+    put(2, { 'electron/main.js': Buffer.from("throw new Error('QUICK broken');\n") });
+    r = start(['--autostart']);
+    ok(await until(() => /"op":"tray\.create"/.test(r.log), 90000) && /QUICK broken/.test(r.log) && !/QUICK main/.test(r.log), 'one that does not start: Shroudly comes back by itself, as installed');
+    ok(Q.readState(ud2, app).bad.includes(2) && Q.readState(ud2, app).n === 0, 'and it is not used again');
+    ok(await quit(r), 'that quits too');
+
+    put(3, { 'out/index.html': Buffer.from('<!DOCTYPE html><title>blank</title>') });
+    r = start();
+    ok(await until(() => count(r, /"op":"win\.create"/g) >= 2 && count(r, /window:up/g) >= 1, 120000), 'one whose window stays blank: Shroudly starts again as installed, its window up');
+    ok(Q.readState(ud2, app).bad.includes(3), 'and it is not used again either');
+    ok(await quit(r), 'nothing of Shroudly is left');
+  } catch (e) {
+    if (r) console.error(`--- quick update ---\n${r.log.slice(-60000)}`);
+    throw e;
+  }
+}
+
 (async () => {
   const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'shroudly-tauri-'));
   fs.writeFileSync(path.join(ud, 'config.json'), JSON.stringify({
@@ -110,6 +186,7 @@ async function memory(label, root, keep = () => true) {
   app.on('exit', (code, sig) => { ended = { code, sig }; });
 
   let node = 0;
+  let later = null;
   try {
     // ── 1. at login ──
     // macOS: never in the Dock, from the first moment on. Until 2.7.18 it was
@@ -231,14 +308,50 @@ async function memory(label, root, keep = () => true) {
     await sleep(1000);
     const left = processes().filter((p) => p.pid === node || p.ppid === node);
     ok(left.length === 0, 'nothing it started is left running');
+
+    // ── 5. the icon hidden and shown again, a restart, a quit: the shell
+    // ends each time by itself with code 0, never by a crash. The icon was
+    // once let go outside the main thread, which macOS 27 ends a program for:
+    // every update "quit unexpectedly", a restart did not come back, and
+    // hiding the icon ended Shroudly ──
+    log = '';
+    const again = spawn(BIN, [`--user-data-dir=${ud}`, '--autostart'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    again.stdout.on('data', (d) => { log += d; });
+    again.stderr.on('data', (d) => { log += d; });
+    let over = null;
+    again.on('exit', (code, sig) => { over = { code, sig }; });
+    later = again;
+    const how = () => (over ? `code ${over.code}, signal ${over.sig}` : 'still running');
+    const removed = () => lines().filter((l) => / tray icon removed @/.test(l)).length;
+    const tell = (what) => { const c = spawn(BIN, [`--user-data-dir=${ud}`, `--e2e=${what}`], { env: { ...env, SHROUDLY_LINK_TRACE: '', SHROUDLY_SHELL_TRACE: '' }, stdio: 'ignore' }); c.on('error', () => {}); };
+    const shells = () => processes().filter((p) => path.basename(p.name) === path.basename(BIN));
+    ok(await until(() => outs('tray.create') === 1 || over, 60000) && !over, 'started again, with its icon');
+    await sleep(3000);
+    tell('tray-off');
+    ok(await until(() => removed() === 1 || over, 20000) && !over, `the icon hidden: taken away on the main thread (${how()})`);
+    await sleep(2000);
+    ok(!over && !/\[link down\]/.test(log), `Shroudly goes on without its icon (${how()})`);
+    tell('tray-on');
+    ok(await until(() => outs('tray.create') === 2 || over, 20000) && !over, 'the icon shown again');
+    await sleep(1000);
+    tell('restart');
+    ok(await until(() => over, 30000) && over.code === 0 && !over.sig, `a restart: the first copy ended by itself (${how()})`);
+    ok(await until(() => outs('tray.create') === 3, 60000), 'the restart came back, with its icon');
+    await sleep(3000);
+    tell('quit');
+    ok(await until(() => outs('app.exit') === 2 && shells().length === 0, 30000), `a quit: nothing of Shroudly is left (${shells().length} left)`);
+    ok(removed() === 3, `the icon was taken away on the main thread each time (${removed()})`);
     const stray = fs.readdirSync(os.tmpdir()).filter((n) => /^shroudly-[0-9a-f]{16}$/.test(n) && !before.has(n));
     ok(stray.length === 0, 'no pipe folder left in the temp folder');
+    later = null;
+    await quickUpdates({ env, ud, holds: (c) => { later = c; } });
   } catch (e) {
     console.error(e.message);
     console.error('--- shell and Node output ---');
     console.error(lines().slice(-1500).join('\n'));
     try { if (!ended) { if (WIN) execFileSync('taskkill', ['/F', '/T', '/PID', String(app.pid)], { stdio: 'ignore' }); else process.kill(app.pid, 'SIGKILL'); } } catch {}
     try { if (node && alive(node)) process.kill(node, 'SIGKILL'); } catch {}
+    if (later) for (const p of processes()) if (path.basename(p.name) === path.basename(BIN)) { try { process.kill(p.pid, 'SIGKILL'); } catch {} }
     process.exitCode = 1;
   } finally {
     await sleep(500);

@@ -157,7 +157,9 @@ fn run(app: &AppHandle, bridge: &Arc<Bridge>, op: &str, m: &Value) -> Result<Val
             Ok(Value::Null)
         }
         "tray.destroy" => {
-            if let Some(t) = st.tray.lock().unwrap().take() { let _ = app.remove_tray_by_id(t.id()); }
+            // Taken out first: the lock is not held while the main thread works.
+            let icon = st.tray.lock().unwrap().take();
+            if let Some(t) = icon { remove_tray(app, t); }
             Ok(Value::Null)
         }
 
@@ -261,6 +263,27 @@ pub fn window_op(app: &AppHandle, out: &Arc<dyn Out>, op: &str, m: &Value) -> Re
     }
 }
 
+/// The tray icon let go where it was made, on the main thread, and gone when
+/// this returns. Requests are answered on a thread of their own, and the last
+/// hold on the icon was let go there: macOS 27 ends a program that takes its
+/// menu bar icon away from another thread ("Shroudly quit unexpectedly"), so
+/// every quit, update and restart ended in a crash, a restart did not come
+/// back, and hiding the icon in Settings took all of Shroudly with it.
+/// Windows removes the icon's hidden window only on the thread that made it,
+/// and GTK (Linux) is for one thread alone.
+fn remove_tray(app: &AppHandle, icon: TrayIcon) {
+    let (done, gone) = std::sync::mpsc::channel();
+    let a = app.clone();
+    let asked = app.run_on_main_thread(move || {
+        drop(a.remove_tray_by_id(icon.id()));
+        drop(icon);
+        let _ = done.send(());
+    });
+    // Not for ever: a quit goes on without it.
+    let ok = asked.is_ok() && gone.recv_timeout(std::time::Duration::from_secs(3)).is_ok();
+    crate::trace(if ok { "tray icon removed" } else { "tray icon not removed in time" });
+}
+
 /// macOS: this window process to the front (it was started by the shell,
 /// which is not in front itself).
 fn activate(app: &AppHandle) {
@@ -285,12 +308,13 @@ fn create_window(app: &AppHandle, out: &Arc<dyn Out>, m: &Value) -> Result<Value
     let url = s(m, "url").ok_or("no address")?;
     let o = m.get("opts").cloned().unwrap_or(json!({}));
     crate::trace(&format!("making window {label}"));
+    crate::assets::from(s(m, "assets"));
     let mut wb = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(PathBuf::from(url)))
         .title(s(&o, "title").unwrap_or("Shroudly"))
         .inner_size(f(&o, "width").unwrap_or(800.0), f(&o, "height").unwrap_or(600.0))
         .visible(b(&o, "show").unwrap_or(true))
         .center()
-        .initialization_script(crate::preload::script(m.get("sync").filter(|v| v.is_object()).cloned().unwrap_or(json!({}))));
+        .initialization_script(crate::preload::script(m.get("sync").filter(|v| v.is_object()).cloned().unwrap_or(json!({})), s(m, "preload")));
     if let (Some(w), Some(h)) = (f(&o, "minWidth"), f(&o, "minHeight")) { wb = wb.min_inner_size(w, h); }
     if let (Some(w), Some(h)) = (f(&o, "maxWidth"), f(&o, "maxHeight")) { wb = wb.max_inner_size(w, h); }
     if let Some(c) = s(&o, "backgroundColor").and_then(color) { wb = wb.background_color(c); }

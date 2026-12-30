@@ -6,10 +6,11 @@ import Foundation
  * fetched again every 24 hours while the last way out is on (the Mac), and
  * when the user presses Update in Settings. From
  * shroudly.codeshare.me/v1/bridges/store (the Tor Project's built-in ones,
- * this country's, and those a public collector gathers from
- * bridges.torproject.org and finds reachable); the same sources directly
+ * this country's, and those three public collectors gather and find
+ * reachable; one checks from inside Russia, only its Tor bridges are taken); the same sources directly
  * when that server cannot be reached. Every line is checked for its form;
- * each Tor start takes a few of each kind at random (pick). The app fetches
+ * each Tor start takes a few of each kind at random, those that answer on
+ * this network first (pick, BridgeScan). The app fetches
  * them; the tunnel reads them when Tor starts.
  */
 enum BridgeStore {
@@ -17,8 +18,13 @@ enum BridgeStore {
     static let day: TimeInterval = 24 * 60 * 60
     static let server = URL(string: "https://shroudly.codeshare.me/v1/bridges/store")!
     static let moatBuiltin = URL(string: "https://bridges.torproject.org/moat/circumvention/builtin")!
-    static let collector = "https://raw.githubusercontent.com/scriptzteam/Tor-Bridges-Collector-v2/refs/heads/main/bridges/"
-    static let maxOf = ["webtunnel": 200, "obfs4": 300, "vanilla": 120, "snowflake": 8, "meek": 4]
+    // {kind}: obfs4, {KIND}: OBFS4.
+    static let collectors = [
+        "https://raw.githubusercontent.com/scriptzteam/Tor-Bridges-Collector-v2/HEAD/bridges/{kind}_tested.txt",
+        "https://raw.githubusercontent.com/center2055/OnionHop-Bridges-Collector/HEAD/bridge/{kind}_tested.txt",
+        "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/HEAD/TOR-BRIDGES/TOR_BRIDGES_{KIND}.txt",
+    ]
+    static let maxOf = ["webtunnel": 300, "obfs4": 400, "vanilla": 300, "snowflake": 8, "meek": 4]
     static let pickOf = ["webtunnel": 8, "obfs4": 10, "vanilla": 6, "snowflake": 2, "meek": 1]
     private static let addr = #"(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-fA-F:]+\]):\d{1,5}"#
 
@@ -53,10 +59,18 @@ enum BridgeStore {
         Dictionary(uniqueKeysWithValues: kinds.map { ($0, b[$0]?.count ?? 0) })
     }
 
-    /* A few of each kind at random, for one Tor start. */
-    static func pick(_ b: [String: [String]]) -> [String: [String]] {
+    /* A few of each kind at random, for one Tor start. known: true, it
+     * answers on this network; false, it does not; nil, not known. Those that
+     * answer first, two not known among them, the silent ones last. */
+    static func pick(_ b: [String: [String]], known: (String, String) -> Bool? = { _, _ in nil }) -> [String: [String]] {
         var out: [String: [String]] = [:]
-        for k in kinds { if let all = b[k], !all.isEmpty { out[k] = Array(all.shuffled().prefix(pickOf[k] ?? 0)) } }
+        for k in kinds {
+            guard let all = b[k]?.shuffled(), !all.isEmpty else { continue }
+            let good = all.filter { known(k, $0) == true }, open = all.filter { known(k, $0) == nil }
+            let size = pickOf[k] ?? 0, spare = good.isEmpty ? 0 : min(2, open.count), first = max(0, size - spare)
+            let order = good.prefix(first) + open.prefix(spare) + good.dropFirst(first) + open.dropFirst(spare) + all.filter { known(k, $0) == false }
+            out[k] = Array(order.prefix(size))
+        }
         return out
     }
 
@@ -101,7 +115,10 @@ enum BridgeStore {
         return now.timeIntervalSince(at) >= day
     }
 
-    static func sample() -> [String: [String]] { pick(load().bridges) }
+    static func sample() -> [String: [String]] {
+        let s = BridgeScan.load()
+        return pick(load().bridges) { BridgeScan.known(s, $0, $1) }
+    }
 
     static var failed: Bool { AppGroup.defaults.bool(forKey: failedKey) }
 
@@ -127,11 +144,11 @@ enum BridgeStore {
             lists["snowflake", default: []] += o["snowflake"] as? [String] ?? []
             lists["meek", default: []] += (o["meek"] as? [String] ?? []) + (o["meek-azure"] as? [String] ?? [])
         }
-        for k in ["webtunnel", "obfs4", "vanilla"] {
-            if let u = URL(string: "\(collector)\(k)_tested.txt"), let d = try? await get(u) {
+        for c in RemoteConfig.bridgeSources(RemoteConfig.settings()) ?? collectors { for k in ["webtunnel", "obfs4", "vanilla"] {
+            if let u = URL(string: c.replacingOccurrences(of: "{kind}", with: k).replacingOccurrences(of: "{KIND}", with: k.uppercased())), let d = try? await get(u) {
                 lists[k, default: []] += String(decoding: d, as: UTF8.self).components(separatedBy: .newlines)
             }
-        }
+        } }
         return clean(lists)
     }
 

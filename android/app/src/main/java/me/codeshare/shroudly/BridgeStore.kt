@@ -21,19 +21,25 @@ import javax.net.ssl.SSLSocketFactory
  * Tor bridges kept in the app's files, fetched again every 24 hours while
  * the last way out is on, and when the user presses Update (Settings). From
  * shroudly.codeshare.me/v1/bridges/store (the Tor Project's built-in ones,
- * this country's, and those a public collector gathers from
- * bridges.torproject.org and finds reachable); the same sources directly
+ * this country's, and those three public collectors gather and find
+ * reachable; one checks from inside Russia, only its Tor bridges are taken); the same sources directly
  * when that server cannot be reached. Through the engine while protection
  * is on, straight out while it is off. Every line is checked for its form;
- * each Tor start takes a few of each kind at random (pick).
+ * each Tor start takes a few of each kind at random, those that answer on
+ * this network first (pick, BridgeScan).
  */
 object BridgeStore {
     val KINDS = listOf("webtunnel", "obfs4", "vanilla", "snowflake", "meek")
     const val DAY_MS = 24 * 60 * 60 * 1000L
     const val SERVER = "https://shroudly.codeshare.me/v1/bridges/store"
     private const val MOAT_BUILTIN = "https://bridges.torproject.org/moat/circumvention/builtin"
-    private const val COLLECTOR = "https://raw.githubusercontent.com/scriptzteam/Tor-Bridges-Collector-v2/refs/heads/main/bridges/"
-    private val MAX = mapOf("webtunnel" to 200, "obfs4" to 300, "vanilla" to 120, "snowflake" to 8, "meek" to 4)
+    // {kind}: obfs4, {KIND}: OBFS4.
+    private val COLLECTORS = listOf(
+        "https://raw.githubusercontent.com/scriptzteam/Tor-Bridges-Collector-v2/HEAD/bridges/{kind}_tested.txt",
+        "https://raw.githubusercontent.com/center2055/OnionHop-Bridges-Collector/HEAD/bridge/{kind}_tested.txt",
+        "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/HEAD/TOR-BRIDGES/TOR_BRIDGES_{KIND}.txt",
+    )
+    private val MAX = mapOf("webtunnel" to 300, "obfs4" to 400, "vanilla" to 300, "snowflake" to 8, "meek" to 4)
     val PICK = mapOf("webtunnel" to 8, "obfs4" to 10, "vanilla" to 6, "snowflake" to 2, "meek" to 1)
     private const val FILE = "bridge-store.json"
     private const val MAX_BODY = 2 shl 20
@@ -64,13 +70,19 @@ object BridgeStore {
 
     fun counts(b: Map<String, List<String>>) = KINDS.associateWith { b[it]?.size ?: 0 }
 
-    /* A few of each kind at random, for one Tor start. */
-    fun pick(b: Map<String, List<String>>, rand: java.util.Random = java.util.Random()): Map<String, List<String>> {
+    /* A few of each kind at random, for one Tor start. known: true, it answers
+     * on this network; false, it does not; null, not known. Those that answer
+     * first, two not known among them, the silent ones last. */
+    fun pick(b: Map<String, List<String>>, rand: java.util.Random = java.util.Random(), known: (String, String) -> Boolean? = { _, _ -> null }): Map<String, List<String>> {
         val out = LinkedHashMap<String, List<String>>()
         for (k in KINDS) {
             val all = b[k] ?: continue
             if (all.isEmpty()) continue
-            out[k] = all.shuffled(rand).take(PICK.getValue(k))
+            val by = all.shuffled(rand).groupBy { known(k, it) }
+            val good = by[true] ?: emptyList(); val open = by[null] ?: emptyList()
+            val spare = if (good.isEmpty()) 0 else minOf(2, open.size)
+            val first = PICK.getValue(k) - spare
+            out[k] = (good.take(first) + open.take(spare) + good.drop(first) + open.drop(spare) + (by[false] ?: emptyList())).take(PICK.getValue(k))
         }
         return out
     }
@@ -120,7 +132,9 @@ object BridgeStore {
 
     fun due(ctx: Context, now: Long = System.currentTimeMillis()) = load(ctx).first.let { it == 0L || now - it >= DAY_MS }
 
-    fun sample(ctx: Context): Map<String, List<String>> = pick(load(ctx).second)
+    fun all(ctx: Context): Map<String, List<String>> = load(ctx).second
+
+    fun sample(ctx: Context): Map<String, List<String>> = pick(load(ctx).second) { k, l -> BridgeScan.known(ctx, k, l) }
 
     private fun save(ctx: Context, at: Long, b: Map<String, List<String>>) {
         val o = org.json.JSONObject()
@@ -143,8 +157,8 @@ object BridgeStore {
             var from = "Shroudly's server"
             var got = try { fromJson(get(SERVER)) } catch (_: Exception) { emptyMap() }
             if (got.isEmpty()) {
-                from = "the Tor Project and the bridge collector"
-                got = direct()
+                from = "the Tor Project and the bridge collectors"
+                got = direct(RemoteConfig.bridgeSources(RemoteConfig.settings(ctx)) ?: COLLECTORS)
             }
             return if (got.isNotEmpty()) {
                 save(ctx, System.currentTimeMillis(), got)
@@ -167,7 +181,7 @@ object BridgeStore {
         Thread({ try { update(ctx, false) } catch (_: Exception) {} }, "bridge-store").apply { isDaemon = true }.start()
     }
 
-    private fun direct(): Map<String, List<String>> {
+    private fun direct(collectors: List<String>): Map<String, List<String>> {
         val lists = HashMap<String, MutableList<String?>>()
         fun add(k: String, l: List<String?>) { lists.getOrPut(k) { ArrayList() }.addAll(l) }
         try {
@@ -175,8 +189,8 @@ object BridgeStore {
             fun arr(name: String) = j.optJSONArray(name)?.let { a -> (0 until a.length()).map { a.optString(it, null) } } ?: emptyList()
             add("obfs4", arr("obfs4")); add("snowflake", arr("snowflake")); add("meek", arr("meek") + arr("meek-azure"))
         } catch (_: Exception) {}
-        for (k in listOf("webtunnel", "obfs4", "vanilla")) {
-            try { add(k, get("$COLLECTOR${k}_tested.txt").split(Regex("\\r?\\n"))) } catch (_: Exception) {}
+        for (c in collectors) for (k in listOf("webtunnel", "obfs4", "vanilla")) {
+            try { add(k, get(c.replace("{kind}", k).replace("{KIND}", k.uppercase(java.util.Locale.ROOT))).split(Regex("\\r?\\n"))) } catch (_: Exception) {}
         }
         return clean(lists)
     }
