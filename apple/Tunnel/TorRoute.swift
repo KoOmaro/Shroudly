@@ -54,6 +54,8 @@ enum TorNotice {
     private static var askedAt: Date?
 
     static func approved() -> Bool { AppGroup.defaults.bool(forKey: approvedKey) }
+    /* The last way out is on now (Settings.load's rule). */
+    static func on() -> Bool { AppGroup.defaults.object(forKey: "torLastResort") as? Bool ?? approved() }
 
     /* "No" (or the last way out turned off in Settings) is kept, but not for
      * ever: a user in Iran who had said no once saw X and YouTube stay shut,
@@ -123,6 +125,16 @@ enum TorNotice {
             if a.entries.contains(where: { !$0.contains("/") && (h == $0 || h.hasSuffix("." + $0)) }) { return a.name }
         }
         return nil
+    }
+
+    /* The site that stands for `host` in the lists by name (SiteWhy): an
+     * app's server known by its address alone, by the app's own site;
+     * anything else as it is. */
+    static func siteOf(_ host: String) -> String {
+        var h = host.trimmingCharacters(in: .whitespaces)
+        if h.hasPrefix("[") && h.hasSuffix("]") { h = String(h.dropFirst().dropLast()) }
+        guard addrBytes(h) != nil, let app = appOf(h), let own = RawAppsList.rows.first(where: { $0.0 == app && $0.1.hasPrefix(".") }) else { return h }
+        return String(own.1.dropFirst())
     }
 
     static func addrBytes(_ s: String) -> [UInt8]? {

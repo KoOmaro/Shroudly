@@ -87,6 +87,22 @@ function pacEval(body) {
   t.ok(!has('stale.org') && !r.state.domains['stale.org'], 'dropped after 90 days without a block anywhere');
   t.ok(has('recent.org'), 'kept while blocked within 90 days (a country with no data this week changes nothing)');
   t.ok(r.state.domains['blockednews.org'].cc.includes('tr'), 'remembers where it was blocked');
+  const st = (cc, days = 7) => ({ v: 1, domains: { 'open.org': { first: '2026-01-01T00:00:00Z', last: new Date(now - days * DAY).toISOString(), cc } } });
+  const one = (cc, rows) => U.build({ now, state: st(cc), previous: null, categories: cats({ 'open.org': ['NEWS'] }), ooni: rows, families }).state.domains['open.org'];
+  t.ok(!one(['tr'], { tr: [row('open.org', 100, 3)] }), 'measured open in the only country that blocked it: dropped at once');
+  t.ok(one(['ru', 'tr'], { tr: [row('open.org', 100, 3)], ru: null }).cc.join() === 'ru', 'open in one of two: that country is taken off, the name stays');
+  t.ok(!one(['ru', 'tr'], { tr: [row('open.org', 100, 3)], ru: [row('open.org', 50, 0)] }), 'open in both: dropped');
+  t.ok(one(['tr'], { tr: [row('open.org', 100, 40)] }) && one(['tr'], { tr: [row('open.org', 5, 0)] }) && one(['tr'], { tr: [row('open.org', 100, 0, 1)] }) && one(['tr'], { tr: [] }), 'not clear, too few or no measurements: stays');
+  t.ok(one(['tr'], { tr: [row('open.org', 100, 3)], ru: [row('open.org', 100, 90)] }).cc.join() === 'ru', 'opened in one country while another starts blocking: stays');
+  const told = new Set(r.measured.tr);
+  t.ok(told.has('confirmed.org') && !told.has('blockednews.org') && !told.has('adult.example') && !r.measured.ru, 'told by country: a block page seen; not what fails everywhere (it may be dead)');
+  // One provider's block page (Digg in Turkey: 10 of 188) lists the name, and
+  // tells nobody that the country blocks it; most of the networks do.
+  const few = U.build({ now, state: null, previous: null, categories, ooni: { tr: [row('confirmed.org', 188, 1, 10), row('cdn.roblox.com', 188, 1, 10)] }, families });
+  const most = U.build({ now, state: null, previous: null, categories, ooni: { tr: [row('confirmed.org', 231, 202, 17)] }, families });
+  t.ok(new Set(few.sites.domains).has('confirmed.org') && !few.measured.tr.length && new Set(most.measured.tr).has('confirmed.org'), 'told by country: only what most measurements there found blocked, a family\'s names too');
+  const two = U.build({ now, state: null, previous: null, categories, ooni: { tr: [row('cdn.roblox.com', 100, 99), row('blockednews.org', 100, 99)], de: [row('cdn.roblox.com', 100, 1), row('blockednews.org', 100, 2)] }, families }).measured;
+  t.ok(two.tr.join() === 'blockednews.org,cdn.roblox.com' && !two.de.length, '…and what fails here and opens in another country, families included');
   const old = (days) => new Date(now - days * DAY).toISOString();
   const many = (days) => ({ v: 1, domains: Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`x${i}.org`, { first: old(200), last: old(days), cc: ['tr'] }])) });
   let threw = false;
